@@ -1,4 +1,5 @@
 import type React from "react";
+import type { DemoMode } from "./DemoShell";
 import { Check, ClipboardPaste, ExternalLink, Link2, Plus, Split } from "lucide-react";
 import { Bar, Window } from "../stageshow/kit/window";
 import { Button } from "../stageshow/kit/controls/Button";
@@ -96,7 +97,7 @@ async function script(a: Act<S>) {
   await a.move({ at: "separate", x: 0.84, y: 0.78 });
 }
 
-export default function Scene({ play }: { play: boolean }) {
+export default function Scene({ mode }: { mode: DemoMode }) {
   const touch = useTouch();
   return (
     <Stage<S>
@@ -107,8 +108,8 @@ export default function Scene({ play }: { play: boolean }) {
       palette="mono"
       play="once"
       initial={initial}
-      poster={POSTER}
-      script={play ? script : undefined}
+      poster={mode === "poster" ? POSTER : undefined}
+      script={mode === "play" ? script : undefined}
       cursor={{
         at: { wide: { x: 470, y: 230 }, compact: { x: 300, y: 330 } },
         style: touch ? "touch" : "real",

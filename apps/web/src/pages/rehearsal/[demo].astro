@@ -33,9 +33,9 @@ const play = true;
   <body>
     <main class="wrap" style="padding-block: 48px">
       <div id={`demo-${demo}`} style="max-width: 800px; margin-inline: auto">
-        {demo === "split" && <SplitScene client:only="react" play={play} />}
-        {demo === "practice" && <PracticeScene client:only="react" play={play} />}
-        {demo === "link" && <LinkScene client:only="react" play={play} />}
+        {demo === "split" && <SplitScene client:only="react" mode={play ? "play" : "poster"} />}
+        {demo === "practice" && <PracticeScene client:only="react" mode={play ? "play" : "poster"} />}
+        {demo === "link" && <LinkScene client:only="react" mode={play ? "play" : "poster"} />}
       </div>
     </main>
   </body>

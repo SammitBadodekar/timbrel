@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import "./shell.css";
 
+export type DemoMode = "poster" | "start" | "play";
+
 /**
  * The host for one landing demo.
  *
@@ -33,11 +35,15 @@ export function DemoShell({
   label: string;
   ratio: string;
   compactRatio: string;
-  render: (play: boolean) => ReactNode;
+  /** "poster": the end-state still; "start": the first frame, waiting; "play": the story. */
+  render: (mode: DemoMode) => ReactNode;
   link?: { href: string; label: string };
 }) {
   const [mounted, setMounted] = useState(false);
   const [run, setRun] = useState(0);
+  // Bumped only by Replay: autoplay plays in place, with no remount or fade.
+  const [take, setTake] = useState(0);
+  const [wide, setWide] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [flash, setFlash] = useState(false);
@@ -47,6 +53,8 @@ export function DemoShell({
 
   useEffect(() => {
     setMounted(true);
+    const phone = window.matchMedia("(max-width: 631px)");
+    setWide(!phone.matches);
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReduced(mq.matches);
     const on = () => setReduced(mq.matches);
@@ -54,9 +62,11 @@ export function DemoShell({
     return () => mq.removeEventListener("change", on);
   }, []);
 
-  const start = useCallback(() => {
+  // Replay: fade out, remount at the first frame, fade back in.
+  const replay = useCallback(() => {
     setHidden(true);
     window.setTimeout(() => {
+      setTake((t) => t + 1);
       setRun((r) => r + 1);
       setHidden(false);
     }, 160);
@@ -72,19 +82,21 @@ export function DemoShell({
       ([entry]) => {
         if (!entry!.isIntersecting || runRef.current > 0 || phone.matches) return;
         io.disconnect();
-        start();
+        // The first frame is already on screen, so the story starts in place.
+        setRun((r) => r + 1);
       },
       { threshold: 0.5 },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [mounted, reduced, start]);
+  }, [mounted, reduced]);
 
   const playing = run > 0;
   const press = () => {
     setFlash(true);
     window.setTimeout(() => setFlash(false), 150);
-    start();
+    if (run === 0 && wide && !reduced) setRun(1);
+    else replay();
   };
   const controls = (
     <div className="tb-demo-controls" data-reduced={reduced || undefined}>
@@ -117,7 +129,7 @@ export function DemoShell({
       {controls}
       <div ref={host} className="tb-demo-stage" data-hidden={hidden || undefined} role="img" aria-label={label}>
         {mounted ? (
-          <div key={run}>{render(playing)}</div>
+          <div key={take}>{render(playing ? "play" : wide && !reduced ? "start" : "poster")}</div>
         ) : (
           <div
             className="tb-placeholder"
