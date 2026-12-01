@@ -360,7 +360,7 @@ function Frame({ compact, children }: { compact: boolean; children: React.ReactN
       </div>
     );
   return (
-    <Window url="app.timbrel.samz.in" urlShape="pill" className="lk-win tb-win" body={{ className: "lk-body" }}>
+    <Window url="studio.timbrel.samz.in" urlShape="pill" className="lk-win tb-win" body={{ className: "lk-body" }}>
       {children}
     </Window>
   );

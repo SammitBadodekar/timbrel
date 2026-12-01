@@ -419,7 +419,7 @@ function SectionName({ name, fade }: { name: string; fade: number }) {
 function Frame({ compact, children }: { compact: boolean; children: React.ReactNode }) {
   if (compact) return <div className="tb-panel pr-win pr-body">{children}</div>;
   return (
-    <Window url="app.timbrel.samz.in" urlShape="pill" className="pr-win tb-win" body={{ className: "pr-body" }}>
+    <Window url="studio.timbrel.samz.in" urlShape="pill" className="pr-win tb-win" body={{ className: "pr-body" }}>
       {children}
     </Window>
   );

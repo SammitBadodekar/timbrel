@@ -345,7 +345,7 @@ function Tiers({ n }: { n: number }) {
 function Frame({ compact, children }: { compact: boolean; children: React.ReactNode }) {
   if (compact) return <div className="tb-panel sp-win">{children}</div>;
   return (
-    <Window url="app.timbrel.samz.in" urlShape="pill" className="sp-win tb-win">
+    <Window url="studio.timbrel.samz.in" urlShape="pill" className="sp-win tb-win">
       {children}
     </Window>
   );
