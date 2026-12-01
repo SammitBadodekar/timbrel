@@ -1,0 +1,26 @@
+bun test v1.3.14 (0d9b296a)
+
+test/api.test.ts:
+(pass) credits and separation concurrency (real Postgres) > concurrent double separation with one credit starts exactly one job [87.04ms]
+(pass) credits and separation concurrency (real Postgres) > concurrent starts on different songs cannot overspend one credit [36.07ms]
+(pass) credits and separation concurrency (real Postgres) > Modal spawn failure marks error and refunds in the request [44.76ms]
+(pass) credits and separation concurrency (real Postgres) > stem overlap validation and shared credit mapping [29.30ms]
+(pass) signed Modal callbacks > duplicate concurrent error callbacks refund exactly once; late done is ignored [52.85ms]
+(pass) signed Modal callbacks > bad HMAC and stale timestamp are rejected [35.64ms]
+(pass) signed Modal callbacks > progress and done persist contract and signed layout; terminal progress ignored [48.60ms]
+(pass) Dodo Standard Webhooks > payment replay grants once across concurrent valid signed deliveries [36.00ms]
+(pass) Dodo Standard Webhooks > invalid signature cannot grant credits [21.72ms]
+(pass) Dodo Standard Webhooks > checkout takes contract packId and returns url [22.43ms]
+(pass) songs, authentication and sweeper > other user gets 404 on every song route [47.83ms]
+(pass) songs, authentication and sweeper > upload bounds, HEAD size/mime and awaiting-upload gating [28.10ms]
+(pass) songs, authentication and sweeper > project patches merge mixer entries and preserve other sections [86.08ms]
+(pass) songs, authentication and sweeper > lyrics use shared parser and DB cache; rename invalidates cache [48.56ms]
+(pass) songs, authentication and sweeper > missing lyrics return JSON null and cache the miss [35.51ms]
+(pass) songs, authentication and sweeper > sweeper polls after 20 minutes and refunds error/hard timeout once [60.98ms]
+(pass) songs, authentication and sweeper > delete removes exact R2 prefixes and hides song [37.22ms]
+(pass) songs, authentication and sweeper > Better Auth magic link uses real Drizzle schema and creates zero-credit user [73.03ms]
+
+ 18 pass
+ 0 fail
+ 137 expect() calls
+Ran 18 tests across 1 file. [2.36s]

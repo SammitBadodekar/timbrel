@@ -1,0 +1,540 @@
+---
+/**
+ * The details, under the demos: one lead card (60 parts, split further),
+ * one stat (about a minute) and one statement (failed splits don't count).
+ * Static HTML; two small moments (a status swap and a number arriving) play
+ * once when the cards come into view.
+ *
+ * Colour means sound: a sub-stem's tint is derived from its parent stem
+ * (the parent itself, then mixed toward the page's off-white) and every
+ * tint is labelled.
+ */
+import { laneWavePath, type Stem } from "../demos/shared";
+import type { Voice } from "../lib/envelope";
+
+/**
+ * Each sub-stem draws its own part (src/lib/envelope.ts): the kick on beats
+ * 1 and 3, the snare on 2 and 4, cymbals as dense eighths at 40%, backing
+ * vocals at 60% answering in the lead's gaps.
+ */
+type Part = { name: string; voice: Voice; bars: number };
+type Group = { parent: Stem; name: string; parts: Part[] };
+const groups: Group[] = [
+  {
+    parent: "vocals",
+    name: "Vocals",
+    parts: [
+      { name: "Lead", voice: "lead", bars: 4.5 },
+      { name: "Backing", voice: "backing", bars: 4.5 },
+    ],
+  },
+  {
+    parent: "guitar",
+    name: "Guitar",
+    parts: [
+      { name: "Lead", voice: "leadguitar", bars: 4.5 },
+      { name: "Rhythm", voice: "rhythm", bars: 2 },
+    ],
+  },
+  {
+    parent: "drums",
+    name: "Drums",
+    parts: [
+      { name: "Kick", voice: "kick", bars: 2 },
+      { name: "Snare", voice: "snare", bars: 2 },
+      { name: "Cymbals", voice: "cymbals", bars: 2 },
+    ],
+  },
+];
+/** Sub-stem k of n: the parent's own hue first, then lighter mixes of it. */
+const tint = (stem: Stem, k: number) =>
+  k === 0 ? `var(--stem-${stem})` : `color-mix(in oklab, var(--stem-${stem}) ${k === 1 ? 62 : 40}%, #f4f2ec)`;
+const W = 150;
+const H = 16;
+
+const stages = ["Upload", "Separate", "Refine", "Encode"];
+---
+
+<section class="section wrap bento-section" aria-labelledby="bento-title">
+  <div class="section-head" data-enter>
+    <p class="eyebrow">04 · Details</p>
+    <h2 id="bento-title">From the whole band down to one hi-hat</h2>
+  </div>
+
+  <div class="bento">
+    <article class="tile tile--parts" data-enter>
+      <h3 class="tile-head">
+        <span class="stat-num">60</span>
+        <span class="tile-title">parts. Pick up to 12 per song.</span>
+      </h3>
+      <p class="tile-text">Split a stem further: lead and backing vocals, lead and rhythm guitar, the kit piece by piece.</p>
+      <div class="groups" aria-label="Examples of stems split further">
+        {groups.map((g) => (
+          <div class="group">
+            <p class="group-name"><i style={`background:var(--stem-${g.parent})`}></i>{g.name}</p>
+            <ul class="group-parts">
+              {g.parts.map((p, k) => (
+                <li>
+                  <span class="part-name"><i style={`background:${tint(g.parent, k)}`}></i>{p.name}</span>
+                  <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width={W} height={H} aria-hidden="true">
+                    <path
+                      d={laneWavePath(p.voice, W, H, { step: 3.5, bars: p.bars })}
+                      stroke={tint(g.parent, k)}
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    ></path>
+                  </svg>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </article>
+
+    <article class="tile tile--time" data-enter style="--d:1">
+      <h3 class="tile-title">About a minute per song</h3>
+      <p class="tile-text">Each split runs on a cloud GPU. If one is busy, your song moves to the next free one on its own.</p>
+      <div class="job" aria-hidden="true">
+        <div class="job-row">
+          <span class="job-name">Night drive</span>
+          <span class="job-status">
+            <span class="swap-a">Waiting for a GPU…</span>
+            <span class="swap-b">Moved to GPU 2 · starting</span>
+          </span>
+        </div>
+        <div class="job-rail">
+          {stages.map((_, i) => <span data-on={i === 0 || undefined} data-active={i === 1 || undefined}></span>)}
+        </div>
+        <div class="job-labels">
+          {stages.map((s, i) => <span data-active={i === 1 || undefined}>{s}</span>)}
+        </div>
+        <dl class="gpus">
+          <div><dt>GPU 1</dt><dd>Busy</dd></div>
+          <div class="gpu-2"><dt>GPU 2</dt><dd><span class="gpu-job">Night drive</span></dd></div>
+        </dl>
+      </div>
+    </article>
+
+    <article class="tile tile--fail" data-enter>
+      <div class="fail-copy">
+        <h3 class="tile-title">Failed splits don't count against your month.</h3>
+        <p class="tile-text">If a split fails, it isn't counted. Retry whenever you like.</p>
+      </div>
+      <dl class="ledger" aria-label="Example: this month's songs, with one failed split">
+        <div><dt>Night drive · 7 stems</dt><dd><span class="mono">2</span> songs</dd></div>
+        <div class="ledger-fail">
+          <dt>Rehearsal take 3</dt>
+          <dd><span class="fail-status">Timed out · Not counted</span></dd>
+        </div>
+        <div class="ledger-total"><dt>Used this month</dt><dd><span class="mono pop">2</span> songs</dd></div>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<style>
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 28px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #121211;
+    box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.07);
+  }
+  .tile--parts {
+    grid-column: span 2;
+  }
+  .tile--fail {
+    grid-column: 1 / -1;
+  }
+
+  /* One title style for every card; the "60" is the only exception. */
+  .tile-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 0;
+    font-weight: inherit;
+  }
+  .tile-title {
+    margin: 0;
+    color: var(--text);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 32px;
+    text-wrap: balance;
+  }
+  .stat-num {
+    color: var(--text);
+    font-size: 72px;
+    font-weight: 650;
+    letter-spacing: -0.05em;
+    line-height: 0.9;
+  }
+  .tile-text {
+    max-width: 520px;
+    margin-top: 12px;
+    color: var(--text-2);
+    font-size: 16px;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  /* Lead card: three stems, each split into its labelled parts. */
+  .groups {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 24px;
+  }
+  .group {
+    padding: 14px;
+    border-radius: 14px;
+    background: rgb(244 242 236 / 0.03);
+    box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.06);
+  }
+  .group-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .group-name i,
+  .part-name i {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .group-parts {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .group-parts li {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    height: 24px;
+  }
+  .part-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .group-parts svg {
+    display: block;
+    width: 100%;
+    height: 16px;
+  }
+
+  /* Speed: one job, one progress row, one status that changes. */
+  .job {
+    margin-top: 28px;
+    padding: 16px;
+    border-radius: 14px;
+    background: rgb(244 242 236 / 0.03);
+    box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.06);
+  }
+  .job-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .job-name {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 550;
+  }
+  .job-status {
+    display: inline-grid;
+    justify-items: end;
+    color: var(--text-2);
+    font-size: 12px;
+  }
+  .job-status > span {
+    grid-area: 1 / 1;
+    white-space: nowrap;
+  }
+  .swap-b {
+    opacity: 0;
+  }
+  .job-rail {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .job-rail span {
+    height: 4px;
+    border-radius: 2px;
+    background: rgb(244 242 236 / 0.1);
+  }
+  .job-rail span[data-on] {
+    background: var(--text);
+  }
+  .job-rail span[data-active] {
+    background: linear-gradient(90deg, var(--text) 0 var(--p, 0%), rgb(244 242 236 / 0.1) var(--p, 0%));
+  }
+  .job-labels {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-top: 8px;
+    color: var(--text-3);
+    font-size: 12px;
+  }
+  .job-labels span[data-active] {
+    color: var(--text-2);
+  }
+  /* Where the job runs: the busy GPU, and the free one it moved to. */
+  .gpus {
+    display: grid;
+    margin: 14px 0 0;
+    border-top: 1px solid var(--off-6);
+    font-size: 12.5px;
+  }
+  .gpus div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 10px;
+  }
+  .gpus dt {
+    color: var(--text-3);
+  }
+  .gpus dd {
+    margin: 0;
+    color: var(--text-3);
+  }
+  /* GPU 2 is empty while the song waits. It takes "Night drive" (and lights)
+     only at the status handoff to "Moved to GPU 2 · starting". */
+  .gpu-job {
+    opacity: 0;
+  }
+  @property --p {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 0%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .tile--time.is-in .swap-a {
+      animation: swap-out 75ms ease-in 1400ms both;
+    }
+    :global(.js) .tile--time.is-in .swap-b {
+      animation: swap-in 75ms ease-out 1475ms both;
+    }
+    :global(.js) .tile--time.is-in .gpu-job {
+      animation: swap-in 75ms ease-out 1475ms both;
+    }
+    :global(.js) .tile--time.is-in .gpu-2 :is(dt, dd) {
+      animation: gpu-on 75ms ease-out 1475ms both;
+    }
+    :global(.js) .tile--time.is-in .job-rail span[data-active] {
+      animation: job-fill 2400ms cubic-bezier(0.45, 0, 0.1, 1) 1700ms both;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .swap-a {
+      opacity: 0;
+    }
+    .swap-b,
+    .gpu-job {
+      opacity: 1;
+    }
+    .gpu-2 :is(dt, dd) {
+      color: var(--text-2);
+    }
+  }
+  @keyframes gpu-on {
+    to {
+      color: var(--text-2);
+    }
+  }
+  @keyframes swap-out {
+    to {
+      opacity: 0;
+      filter: blur(2px);
+      transform: translateY(-3px);
+    }
+  }
+  @keyframes swap-in {
+    from {
+      opacity: 0;
+      filter: blur(2px);
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes job-fill {
+    from {
+      --p: 0%;
+    }
+    to {
+      --p: 45%;
+    }
+  }
+
+  /* Statement: the copy and its ledger, two equal columns. */
+  .tile--fail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 32px;
+  }
+  .fail-copy {
+    display: flex;
+    flex-direction: column;
+  }
+  .ledger {
+    display: grid;
+    margin: 0;
+    font-size: 14px;
+  }
+  .ledger div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 16px;
+    min-height: 44px;
+    padding: 10px 0;
+    border-top: 1px solid var(--off-6);
+  }
+  .ledger div:last-child {
+    border-bottom: 1px solid var(--off-6);
+  }
+  .ledger dt {
+    color: var(--text-2);
+  }
+  .ledger dd {
+    margin: 0;
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .ledger .mono {
+    color: var(--text);
+  }
+  .fail-status {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 7px;
+    background: rgb(244 242 236 / 0.06);
+    box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.1);
+    color: var(--text-2);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .ledger .ledger-total dt,
+  .ledger .ledger-total dd {
+    color: var(--text);
+    font-weight: 550;
+  }
+  .pop {
+    display: inline-block;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .tile--fail.is-in .pop {
+      animation: pop-in 400ms cubic-bezier(0.34, 1.4, 0.64, 1) 700ms both;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (max-width: 1099px) {
+    .bento {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .tile--parts,
+    .tile--fail {
+      grid-column: auto;
+    }
+  }
+  @media (max-width: 760px) {
+    .groups {
+      gap: 8px;
+    }
+    .group {
+      padding: 12px;
+    }
+    .group-parts li {
+      grid-template-columns: minmax(0, 1fr);
+      height: 22px;
+    }
+    .group-parts svg {
+      display: none;
+    }
+    .tile--fail {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+    /* Phone: the status sits under the failed entry. */
+    .ledger-fail {
+      flex-direction: column;
+      align-items: flex-start !important;
+    }
+  }
+  @media (max-width: 639px) {
+    .tile {
+      padding: 24px;
+    }
+    .tile-title {
+      font-size: 24px;
+      line-height: 28px;
+    }
+    /* "60" and its title share one baseline: 64px numeral, 22px title. */
+    .tile-head {
+      flex-wrap: nowrap;
+      gap: 10px;
+    }
+    .tile-head .tile-title {
+      min-width: 0;
+      font-size: 22px;
+      line-height: 26px;
+    }
+    .stat-num {
+      flex: none;
+      font-size: 64px;
+    }
+    .group-name {
+      font-size: 13px;
+    }
+    .part-name {
+      font-size: 12.5px;
+    }
+  }
+</style>

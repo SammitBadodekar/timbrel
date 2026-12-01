@@ -1,0 +1,614 @@
+/* Demo 1, Split. Everything scoped under .sp. */
+.sp .sp-win {
+  left: 32px;
+  top: 32px;
+  width: 800px;
+  height: 520px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-win {
+  left: 12px;
+  top: 12px;
+  width: 334px;
+  height: 540px;
+}
+
+.sp .sp-body {
+  position: relative;
+  height: 100%;
+  padding: 18px 56px 0 24px;
+  background: var(--ss-surface);
+}
+.sp .ss-stage[data-layout="compact"] .sp-body {
+  padding: 14px 12px 0;
+}
+
+
+/* ── Header ───────────────────────────────────────────────────────────── */
+.sp .sp-head {
+  display: grid;
+  gap: 4px;
+  height: 42px;
+}
+.sp .sp-title {
+  color: var(--ss-text-strong);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.sp .sp-title span {
+  margin-left: 6px;
+  color: var(--ss-text);
+  font-size: 14px;
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.sp .sp-meta {
+  color: var(--ss-text-faint);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.sp .ss-stage[data-layout="compact"] .sp-head {
+  height: 40px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-title {
+  font-size: 16px;
+}
+
+/* ── Picker card ──────────────────────────────────────────────────────── */
+.sp .sp-card {
+  position: relative;
+  z-index: 2;
+  margin-top: 14px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--ss-raised);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+}
+/* The picker rises in above the uploaded file once it has held alone. */
+.sp .sp-card:not([data-shown]) {
+  opacity: 0;
+  transform: translateY(8px) scale(0.985);
+}
+.sp .sp-card {
+  transform-origin: 50% 100%;
+  will-change: transform;
+  /* The file makes room first; the card follows into it. */
+  transition:
+    opacity 250ms cubic-bezier(0.22, 1, 0.36, 1) 160ms,
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1) 160ms;
+}
+/* The fold is a card-resize: 300ms, on the same clock as the lanes. */
+.sp .sp-fold.ss-collapse {
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 90ms ease-out;
+}
+.sp .ss-stage[data-layout="compact"] .sp-card {
+  margin-top: 12px;
+  padding: 0 16px;
+}
+.sp .sp-pick {
+  padding-top: 14px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-pick {
+  padding-top: 12px;
+}
+.sp .sp-ask-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 20px;
+}
+.sp .sp-ask {
+  color: var(--ss-text-strong);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.sp .sp-tiers {
+  display: flex;
+  gap: 14px;
+  color: var(--ss-text-faint);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.sp .sp-tiers > span {
+  transition: color 250ms ease;
+}
+.sp .sp-tiers > span[data-on] {
+  color: var(--ss-text-strong);
+}
+.sp .ss-stage[data-layout="compact"] .sp-tiers {
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+.sp .sp-chips {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.sp .sp-chip-row {
+  display: flex;
+  gap: 6px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-chips {
+  margin-top: 10px;
+}
+.sp .sp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  color: var(--ss-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  will-change: transform;
+  background: rgb(244 242 236 / 0.04);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+  transition:
+    background 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sp .sp-chip[data-on] {
+  color: var(--ss-text-strong);
+  background: color-mix(in srgb, var(--hue) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 70%, transparent);
+  transition-duration: 250ms;
+}
+.sp .sp-chip[data-hover]:not([data-on]) {
+  background: rgb(244 242 236 / 0.08);
+}
+.sp .sp-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hue);
+  opacity: 0.45;
+  transition: opacity 150ms ease;
+}
+.sp .sp-chip[data-on] .sp-dot {
+  opacity: 1;
+}
+/* The tick opens its own room, so the chip grows from its right edge. */
+.sp .sp-check {
+  display: inline-grid;
+  place-items: center;
+  width: 0;
+  margin-left: -6px;
+  overflow: hidden;
+  opacity: 0;
+  color: var(--ss-text-strong);
+  transition:
+    width 150ms cubic-bezier(0.22, 1, 0.36, 1) 60ms,
+    margin 150ms cubic-bezier(0.22, 1, 0.36, 1) 60ms,
+    opacity 80ms ease;
+}
+.sp .sp-chip[data-on] .sp-check {
+  width: 12px;
+  margin-left: 0;
+  opacity: 1;
+  transition:
+    width 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease 200ms;
+}
+.sp .sp-chip--more {
+  color: var(--ss-text-faint);
+  background: transparent;
+}
+
+/* The credit meter: one segment per picked stem, the tier tick between 6 and 7. */
+.sp .sp-meter {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 3px;
+  margin-top: 14px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-meter {
+  margin-top: 7px;
+}
+.sp .sp-seg {
+  height: 6px;
+  border-radius: 2px;
+  background: rgb(244 242 236 / 0.1);
+  transition: background 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sp .sp-seg[data-on] {
+  background: var(--hue);
+}
+.sp .sp-tick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: calc(50% - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--ss-text-strong);
+}
+
+/* The summary row: all that's left of the picker once the song is split. */
+.sp .sp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 64px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-foot {
+  height: 60px;
+}
+.sp .sp-summary {
+  color: var(--ss-text);
+  font-size: 13.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.sp .sp-summary-line {
+  white-space: nowrap;
+}
+.sp .sp-summary b {
+  color: var(--ss-text-strong);
+  font-weight: 500;
+}
+.sp .sp-sep {
+  color: var(--ss-text-faint);
+}
+.sp .sp-go {
+  min-width: 156px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-go {
+  min-width: 140px;
+}
+/* One fixed, even-width slot for every label, so its icon sits on whole pixels. */
+.sp .sp-go-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 118px;
+  gap: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sp .sp-spin {
+  animation: sp-spin 900ms linear infinite;
+}
+@keyframes sp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── The mix, then its lanes ──────────────────────────────────────────── */
+.sp .sp-lanes {
+  position: absolute;
+  left: 24px;
+  right: 0;
+  height: 300px;
+}
+/* While the file is alone it sits higher, under the title; the picker's
+   arrival carries it down to its place (card-resize, 300ms). */
+.sp .sp-lanes {
+  will-change: transform;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sp .sp-lanes[data-alone] {
+  transform: translateY(-130px);
+}
+.sp .ss-stage[data-layout="compact"] .sp-lanes[data-alone] {
+  transform: translateY(-200px);
+}
+.sp .ss-stage[data-layout="compact"] .sp-lanes {
+  left: 12px;
+  right: 12px;
+}
+/* Compact: the mix's label sits on one line above the waveform. */
+.sp .ss-stage[data-layout="compact"] .sp-mixlabel {
+  width: 100%;
+  height: 24px;
+  padding-left: 16px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-upload {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-uprail {
+  width: 96px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-scan {
+  top: calc(var(--mix-top) + 28px);
+  height: calc(var(--mix-h) - 32px);
+}
+
+/* The mix's column: the file uploading, then its name, then the job. */
+.sp .sp-mixlabel {
+  position: absolute;
+  left: 0;
+  top: var(--mix-top);
+  width: calc(var(--name-w) - 16px);
+  height: var(--mix-h);
+  display: flex;
+  align-items: center;
+  transition: opacity 150ms ease;
+}
+.sp .sp-body[data-phase="done"] .sp-mixlabel {
+  opacity: 0;
+}
+.sp .sp-upload {
+  display: grid;
+  gap: 4px;
+}
+.sp .sp-upload:has(.sp-uprail) {
+  gap: 8px;
+}
+.sp .sp-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 16px;
+  color: var(--ss-text-strong);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.sp .sp-file svg {
+  flex: none;
+  color: var(--ss-icon);
+}
+.sp .sp-uprail {
+  display: block;
+  height: 3px;
+  border-radius: 3px;
+  background: rgb(244 242 236 / 0.1);
+  overflow: hidden;
+}
+.sp .sp-uprail span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #f4f2ec;
+  transform: scaleX(0.08);
+  transform-origin: 0 50%;
+}
+.sp .sp-lanes[data-up] .sp-uprail span {
+  transform: none;
+  transition: transform 600ms cubic-bezier(0.45, 0, 0.1, 1);
+}
+.sp .sp-mixname {
+  color: var(--ss-text-strong);
+  font-size: 13px;
+  font-weight: 500;
+}
+.sp .sp-mixsub {
+  color: var(--ss-text-faint);
+  font-size: 12px;
+}
+.sp .sp-shimmer {
+  color: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  background: linear-gradient(90deg, #8d887f 0%, #8d887f 35%, #f4f2ec 50%, #8d887f 65%, #8d887f 100%) 0 0 / 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: sp-shimmer 1400ms linear infinite;
+}
+@keyframes sp-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+/* A stem-coloured line sweeps the mix while the job runs. */
+.sp .sp-scan {
+  position: absolute;
+  z-index: 3;
+  left: var(--name-w);
+  top: calc(var(--mix-top) + 8px);
+  height: calc(var(--mix-h) - 16px);
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #ff5a36, #f2a100, #13a37b, #0aa2c0, #2f6bff, #7b4dff, #e0409a);
+  box-shadow: 0 0 14px 1px rgb(244 242 236 / 0.25);
+  opacity: 0;
+  transform: translateX(0);
+  pointer-events: none;
+}
+.sp .sp-scan::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  top: 0;
+  bottom: 0;
+  width: 60px;
+  background: linear-gradient(90deg, transparent, rgb(244 242 236 / 0.07));
+}
+/* It brightens as it sets off and fades out as it reaches the end. */
+.sp .sp-scan[data-on] {
+  animation: sp-scan 1650ms cubic-bezier(0.45, 0, 0.55, 1) both;
+}
+@keyframes sp-scan {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  50% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(var(--scan-to, 600px));
+  }
+}
+.sp .ss-stage[data-layout="compact"] .sp-scan {
+  --scan-to: 200px;
+}
+
+.sp .sp-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: var(--name-w) minmax(0, 1fr);
+  align-items: center;
+}
+/* The lane's ground and its stem's bar arrive after the waveform lands. */
+.sp .sp-lane::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: rgb(244 242 236 / 0.03);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.sp .sp-lane::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--hue);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.sp .sp-lane[data-on]::before,
+.sp .sp-lane[data-on]::after {
+  opacity: 1;
+  transition: opacity 400ms ease calc(180ms + var(--i) * 40ms);
+}
+.sp .sp-lane-name {
+  position: relative;
+  display: grid;
+  padding-left: 16px;
+  color: var(--ss-text-strong);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-4px);
+  will-change: transform;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+.sp .sp-lane-name em {
+  color: var(--ss-text-faint);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 450;
+  line-height: 1.15;
+}
+.sp .sp-lane[data-on] .sp-lane-name {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 400ms cubic-bezier(0.22, 1, 0.36, 1) calc(180ms + var(--i) * 40ms),
+    transform 400ms cubic-bezier(0.22, 1, 0.36, 1) calc(180ms + var(--i) * 40ms);
+}
+.sp .ss-stage[data-layout="compact"] .sp-lane-name {
+  font-size: 12.5px;
+}
+
+/*
+ * Every lane's waveform starts stacked on the mix's centre line, grey and
+ * tall: together they are the mix. On the split each one flies to its lane
+ * (FLIP, 400ms smooth-out, 40ms apart) and takes its stem's colour.
+ */
+.sp .sp-lane-wave {
+  position: relative;
+  display: block;
+  color: rgb(244 242 236 / 0.4);
+  transform: translateY(var(--dy)) scaleY(4.1);
+  clip-path: inset(0 100% 0 0);
+  will-change: transform;
+}
+.sp .ss-stage[data-layout="compact"] .sp-lane-wave {
+  transform: translateY(var(--dy)) scaleY(2.6);
+}
+.sp .sp-lanes[data-up] .sp-lane-wave {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 600ms cubic-bezier(0.45, 0, 0.1, 1);
+}
+.sp .sp-lane-wave svg {
+  display: block;
+}
+.sp .sp-lane[data-on] .sp-lane-wave {
+  color: var(--hue);
+  transform: none;
+  transition:
+    transform 400ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 40ms),
+    color 400ms ease calc(var(--i) * 40ms);
+}
+
+.sp .ss-stage[data-layout="compact"] .sp-chip {
+  padding: 0 9px;
+}
+.sp .sp-go-label:only-child,
+.sp .sp-go-label:not(:has(svg)) {
+  justify-content: center;
+}
+.sp .sp-go-label--start {
+  justify-content: flex-start;
+}
+.sp .ss-stage[data-layout="compact"] .sp-foot {
+  gap: 10px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-summary {
+  font-size: 12.5px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-go {
+  min-width: 0;
+  height: 34px;
+  padding-inline: 10px;
+  font-size: 12.5px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-go-label {
+  width: 92px;
+  gap: 5px;
+}
+.sp .ss-stage[data-layout="compact"] .sp-card {
+  padding: 0 12px;
+}
+/* Done: the button settles into a quiet status, never the brightest thing. */
+.sp .sp-go[data-done] {
+  color: var(--ss-text);
+  pointer-events: none;
+}
+/* Primary → quiet status: the fill fades in 150ms while the label's colour
+   steps over halfway, so the pill never reads blank. */
+.sp .ss-button.sp-go {
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 150ms ease-out,
+    color 0s linear 70ms;
+}
+.sp .sp-go .sp-go-label--status {
+  justify-content: flex-end;
+  font-weight: 500;
+}
+.sp .sp-go-label--status svg {
+  color: var(--ss-text);
+}

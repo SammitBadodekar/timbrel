@@ -1,0 +1,18 @@
+
+> studio@0.0.0 test:e2e /Users/sammitbadodekar/timbrel/apps/studio
+> pnpm fixture && playwright test
+
+
+> studio@0.0.0 fixture /Users/sammitbadodekar/timbrel/apps/studio
+> node e2e/generate-fixture.mjs
+
+Generated Guitar practice.wav: 24s, 1058444 bytes
+
+Running 2 tests using 1 worker
+
+(node:21582) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/mock.spec.ts:22:1 › Guitarist upload, audio practice, persistence, exports and credit purchase (19.6s)
+  ✓  2 e2e/mock.spec.ts:259:1 › custom overlap replacement, validation and an insufficient-credit tray (1.8s)
+
+  2 passed (22.5s)

@@ -1,0 +1,722 @@
+{
+  "version": "0.11.1",
+  "score": 94,
+  "grade": "smooth",
+  "scannedFiles": 48,
+  "findings": [
+    {
+      "rule": "recipe-available",
+      "severity": "info",
+      "path": "src/assets/main.css",
+      "line": 292,
+      "recipe": "drag-drop-physics",
+      "related": [],
+      "message": "Hand-rolled drag drop physics. The transitions.dev Drag drop physics recipe (Pro) fits: A drag that lifts and tilts with velocity, then settles into a drop zone."
+    },
+    {
+      "rule": "recipe-available",
+      "severity": "info",
+      "path": "src/assets/main.css",
+      "line": 511,
+      "recipe": "modal",
+      "related": [],
+      "message": "Hand-rolled modal. The transitions.dev Modal open / close recipe: 250ms in, 150ms out, scale from 0.96, smooth ease-out."
+    },
+    {
+      "rule": "recipe-available",
+      "severity": "info",
+      "path": "src/assets/main.css",
+      "line": 569,
+      "recipe": "card-resize",
+      "related": [
+        "src/components/SeparationPanel.tsx"
+      ],
+      "message": "Hand-rolled card resize. The transitions.dev Card resize recipe: 300ms in, smooth ease-out."
+    },
+    {
+      "rule": "recipe-available",
+      "severity": "info",
+      "path": "src/assets/main.css",
+      "line": 685,
+      "recipe": "menu-dropdown",
+      "related": [],
+      "message": "Hand-rolled dropdown menu. The transitions.dev Menu dropdown recipe: 250ms in, 150ms out, scale from 0.97, smooth ease-out, grows from its trigger."
+    },
+    {
+      "rule": "recipe-available",
+      "severity": "info",
+      "path": "src/assets/main.css",
+      "line": 695,
+      "recipe": "tooltip",
+      "related": [],
+      "message": "Hand-rolled tooltip. The transitions.dev Tooltip open/close recipe: 80ms intent delay, 150ms in, 50ms out, scale from 0.98."
+    },
+    {
+      "rule": "recipe-available",
+      "severity": "info",
+      "path": "src/assets/main.css",
+      "line": 1594,
+      "recipe": "skeleton-reveal",
+      "related": [
+        "src/components/Credits.tsx",
+        "src/components/Library.tsx",
+        "src/components/Lyrics.tsx",
+        "src/components/StudioSkeleton.tsx"
+      ],
+      "message": "Hand-rolled skeleton loader and reveal. The transitions.dev Skeleton loader and reveal recipe fits: A placeholder that loads then reveals real content: list rows, cards, profile headers."
+    },
+    {
+      "rule": "recipe-mismatch",
+      "severity": "warn",
+      "path": "src/components/ui/dialog.tsx",
+      "line": 59,
+      "recipe": "menu-dropdown",
+      "related": [],
+      "message": "Dropdown menu grows from its center, not from its trigger. The transitions.dev Menu dropdown recipe: 250ms in, 150ms out, scale from 0.97, smooth ease-out, grows from its trigger."
+    },
+    {
+      "rule": "recipe-available",
+      "severity": "info",
+      "path": "src/components/ui/dropdown-menu.tsx",
+      "line": 39,
+      "recipe": "menu-dropdown",
+      "related": [],
+      "message": "Hand-rolled dropdown menu. The transitions.dev Menu dropdown recipe: 250ms in, 150ms out, scale from 0.97, smooth ease-out, grows from its trigger."
+    },
+    {
+      "rule": "recipe-available",
+      "severity": "info",
+      "path": "src/components/ui/dropdown-menu.tsx",
+      "line": 243,
+      "recipe": "menu-dropdown",
+      "related": [],
+      "message": "Hand-rolled dropdown menu. The transitions.dev Menu dropdown recipe: 250ms in, 150ms out, scale from 0.97, smooth ease-out, grows from its trigger."
+    },
+    {
+      "rule": "off-scale",
+      "severity": "minor",
+      "path": "src/components/ui/tooltip.tsx",
+      "line": 40,
+      "recipe": "tooltip",
+      "message": "tooltip delay: 0ms -> 80ms (var(--duration-micro)). A short intent delay stops a passing cursor from triggering it",
+      "usage": "tooltip delay",
+      "from": "0ms",
+      "to": "80ms (var(--duration-micro))",
+      "related": []
+    },
+    {
+      "rule": "hardcoded-duration",
+      "severity": "minor",
+      "path": "src/assets/recipes.css",
+      "line": 326,
+      "message": "Literal duration in \"transition:\n    opacity 200ms ease,\n    transform 0s linear,\". Use a motion token (var(--duration-fast) etc. from the transitions.dev scale) so the whole app moves consistently.",
+      "recipe": "motion-tokens"
+    }
+  ],
+  "components": [
+    {
+      "recipe": "drag-drop-physics",
+      "name": "Drag drop physics",
+      "tier": "pro",
+      "url": "transitions.dev/transitions/drag-drop-with-physics",
+      "path": "src/assets/main.css",
+      "line": 292,
+      "selector": ".dropzone",
+      "status": "available",
+      "usesRecipe": false,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": null,
+        "close": null,
+        "ease": null,
+        "scale": null,
+        "exit": false,
+        "layout": []
+      },
+      "recipeSpec": null
+    },
+    {
+      "recipe": "modal",
+      "name": "Modal",
+      "tier": "free",
+      "url": "transitions.dev/transitions/modal-open-close",
+      "path": "src/assets/main.css",
+      "line": 511,
+      "selector": ".studio-dialog",
+      "status": "available",
+      "usesRecipe": false,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 250,
+        "close": 150,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "scale": 0.96,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 250,
+        "close": 150,
+        "scale": 0.96,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "card-resize",
+      "name": "Card resize",
+      "tier": "free",
+      "url": "transitions.dev/transitions/card-resize",
+      "path": "src/assets/main.css",
+      "line": 569,
+      "selector": ".tray-resize",
+      "status": "available",
+      "usesRecipe": false,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 300,
+        "close": null,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "scale": null,
+        "exit": false,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 300,
+        "close": 300,
+        "scale": null,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "menu-dropdown",
+      "name": "Dropdown menu",
+      "tier": "free",
+      "url": "transitions.dev/transitions/menu-dropdown",
+      "path": "src/assets/main.css",
+      "line": 685,
+      "selector": "dropdown-menu-content",
+      "status": "available",
+      "usesRecipe": false,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 250,
+        "close": 150,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "scale": 0.97,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 250,
+        "close": 150,
+        "scale": 0.97,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "tooltip",
+      "name": "Tooltip",
+      "tier": "free",
+      "url": "transitions.dev/transitions/tooltip-open-close",
+      "path": "src/assets/main.css",
+      "line": 695,
+      "selector": "tooltip-content",
+      "status": "available",
+      "usesRecipe": false,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 150,
+        "close": 50,
+        "ease": "ease-out",
+        "scale": 0.98,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 150,
+        "close": 50,
+        "scale": 0.98,
+        "ease": "ease-out"
+      }
+    },
+    {
+      "recipe": "number-pop-in",
+      "name": "Number pop-in",
+      "tier": "free",
+      "url": "transitions.dev/transitions/number-pop-in",
+      "path": "src/assets/main.css",
+      "line": 726,
+      "selector": ".t-digit",
+      "status": "matches",
+      "usesRecipe": true,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 500,
+        "close": null,
+        "ease": "cubic-bezier(0.34, 1.45, 0.64, 1)",
+        "scale": null,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 500,
+        "close": null,
+        "scale": null,
+        "ease": "cubic-bezier(0.34, 1.45, 0.64, 1)"
+      }
+    },
+    {
+      "recipe": "skeleton-reveal",
+      "name": "Skeleton loader and reveal",
+      "tier": "free",
+      "url": "transitions.dev/transitions/skeleton-loader-and-reveal",
+      "path": "src/assets/main.css",
+      "line": 1594,
+      "selector": ".skeleton",
+      "status": "available",
+      "usesRecipe": false,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": null,
+        "close": null,
+        "ease": null,
+        "scale": null,
+        "exit": false,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": null,
+        "close": null,
+        "scale": null,
+        "ease": null
+      }
+    },
+    {
+      "recipe": "modal",
+      "name": "Modal",
+      "tier": "free",
+      "url": "transitions.dev/transitions/modal-open-close",
+      "path": "src/assets/recipes.css",
+      "line": 11,
+      "selector": ".t-modal",
+      "status": "matches",
+      "usesRecipe": true,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 250,
+        "close": 150,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "scale": 0.96,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 250,
+        "close": 150,
+        "scale": 0.96,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "text-states-swap",
+      "name": "Text states swap",
+      "tier": "free",
+      "url": "transitions.dev/transitions/text-states-swap",
+      "path": "src/assets/recipes.css",
+      "line": 48,
+      "selector": ".t-text-swap",
+      "status": "matches",
+      "usesRecipe": true,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 150,
+        "close": null,
+        "ease": "ease-in-out",
+        "scale": null,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 150,
+        "close": 150,
+        "scale": null,
+        "ease": "ease-in-out"
+      }
+    },
+    {
+      "recipe": "success-check",
+      "name": "Success check",
+      "tier": "free",
+      "url": "transitions.dev/transitions/success-check",
+      "path": "src/assets/recipes.css",
+      "line": 96,
+      "selector": ".t-success-check",
+      "status": "matches",
+      "usesRecipe": true,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 500,
+        "close": null,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "scale": null,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 500,
+        "close": null,
+        "scale": null,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "page-side-by-side",
+      "name": "Page side-by-side",
+      "tier": "free",
+      "url": "transitions.dev/transitions/page-side-by-side",
+      "path": "src/assets/recipes.css",
+      "line": 191,
+      "selector": ".t-page",
+      "status": "matches",
+      "usesRecipe": true,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 250,
+        "close": null,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "scale": null,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 250,
+        "close": 250,
+        "scale": null,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "toggle",
+      "name": "Toggle",
+      "tier": "free",
+      "url": "transitions.dev/transitions/toggle",
+      "path": "src/assets/recipes.css",
+      "line": 236,
+      "selector": ".t-toggle",
+      "status": "matches",
+      "usesRecipe": true,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 350,
+        "close": null,
+        "ease": "cubic-bezier(0.34, 1.35, 0.64, 1)",
+        "scale": null,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 350,
+        "close": null,
+        "scale": null,
+        "ease": "cubic-bezier(0.34, 1.35, 0.64, 1)"
+      }
+    },
+    {
+      "recipe": "texts-reveal",
+      "name": "Texts reveal",
+      "tier": "free",
+      "url": "transitions.dev/transitions/texts-reveal",
+      "path": "src/assets/recipes.css",
+      "line": 299,
+      "selector": ".t-stagger-line",
+      "status": "matches",
+      "usesRecipe": true,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 500,
+        "close": null,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "scale": null,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 500,
+        "close": null,
+        "scale": null,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "tabs-sliding",
+      "name": "Tabs sliding",
+      "tier": "free",
+      "url": "transitions.dev/transitions/tabs-sliding",
+      "path": "src/assets/recipes.css",
+      "line": 381,
+      "selector": ".t-tabs-pill",
+      "status": "matches",
+      "usesRecipe": true,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 250,
+        "close": null,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "scale": null,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 250,
+        "close": 250,
+        "scale": null,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "card-resize",
+      "name": "Card resize",
+      "tier": "free",
+      "url": "transitions.dev/transitions/card-resize",
+      "path": "src/assets/recipes.css",
+      "line": 460,
+      "selector": ".t-resize",
+      "status": "matches",
+      "usesRecipe": true,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 300,
+        "close": null,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "scale": null,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 300,
+        "close": 300,
+        "scale": null,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "menu-dropdown",
+      "name": "Dropdown menu",
+      "tier": "free",
+      "url": "transitions.dev/transitions/menu-dropdown",
+      "path": "src/assets/recipes.css",
+      "line": 618,
+      "selector": ".t-dropdown",
+      "status": "matches",
+      "usesRecipe": true,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 250,
+        "close": 150,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "scale": 0.97,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 250,
+        "close": 150,
+        "scale": 0.97,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "tooltip",
+      "name": "Tooltip",
+      "tier": "free",
+      "url": "transitions.dev/transitions/tooltip-open-close",
+      "path": "src/assets/recipes.css",
+      "line": 679,
+      "selector": ".t-tt",
+      "status": "matches",
+      "usesRecipe": true,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 150,
+        "close": 50,
+        "ease": "ease-out",
+        "scale": 0.98,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 150,
+        "close": 50,
+        "scale": 0.98,
+        "ease": "ease-out"
+      }
+    },
+    {
+      "recipe": "modal",
+      "name": "Modal backdrop",
+      "tier": "free",
+      "url": "transitions.dev/transitions/modal-open-close",
+      "path": "src/components/ui/dialog.tsx",
+      "line": 37,
+      "selector": ".cn(",
+      "status": "matches",
+      "usesRecipe": false,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 250,
+        "close": 150,
+        "ease": "ease-out",
+        "scale": null,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 250,
+        "close": 150,
+        "scale": 0.96,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "menu-dropdown",
+      "name": "Dropdown menu",
+      "tier": "free",
+      "url": "transitions.dev/transitions/menu-dropdown",
+      "path": "src/components/ui/dialog.tsx",
+      "line": 59,
+      "selector": ".cn(",
+      "status": "mismatch",
+      "usesRecipe": false,
+      "issues": [
+        "grows from its center, not from its trigger"
+      ],
+      "offScale": [],
+      "motion": {
+        "open": 250,
+        "close": 150,
+        "ease": "ease-out",
+        "scale": 0.96,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 250,
+        "close": 150,
+        "scale": 0.97,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "menu-dropdown",
+      "name": "Dropdown menu",
+      "tier": "free",
+      "url": "transitions.dev/transitions/menu-dropdown",
+      "path": "src/components/ui/dropdown-menu.tsx",
+      "line": 39,
+      "selector": ".cn(",
+      "status": "available",
+      "usesRecipe": false,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 250,
+        "close": 150,
+        "ease": "ease-out",
+        "scale": 0.97,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 250,
+        "close": 150,
+        "scale": 0.97,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "menu-dropdown",
+      "name": "Dropdown menu",
+      "tier": "free",
+      "url": "transitions.dev/transitions/menu-dropdown",
+      "path": "src/components/ui/dropdown-menu.tsx",
+      "line": 243,
+      "selector": ".cn(",
+      "status": "available",
+      "usesRecipe": false,
+      "issues": [],
+      "offScale": [],
+      "motion": {
+        "open": 250,
+        "close": 150,
+        "ease": "ease-out",
+        "scale": 0.97,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 250,
+        "close": 150,
+        "scale": 0.97,
+        "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      }
+    },
+    {
+      "recipe": "tooltip",
+      "name": "Tooltip",
+      "tier": "free",
+      "url": "transitions.dev/transitions/tooltip-open-close",
+      "path": "src/components/ui/tooltip.tsx",
+      "line": 40,
+      "selector": ".cn(",
+      "status": "off",
+      "usesRecipe": false,
+      "issues": [],
+      "offScale": [
+        "delay 0ms"
+      ],
+      "motion": {
+        "open": 150,
+        "close": 50,
+        "ease": "ease-out",
+        "scale": 0.98,
+        "exit": true,
+        "layout": []
+      },
+      "recipeSpec": {
+        "open": 150,
+        "close": 50,
+        "scale": 0.98,
+        "ease": "ease-out"
+      }
+    }
+  ],
+  "counts": {
+    "recipe-available": 8,
+    "recipe-mismatch": 1,
+    "off-scale": 1,
+    "hardcoded-duration": 1
+  },
+  "severities": {
+    "info": 8,
+    "warn": 1,
+    "minor": 2
+  }
+}

@@ -43,3 +43,15 @@ yarn-error.log*
 DECISIONS.md
 DESIGN.md
 scratchpad
+modal-creds.md
+
+# Generated review/test artefacts (finals are kept: design/review/r13, landing/v3 stills)
+apps/studio/e2e/screenshots/
+apps/web/test-results/
+design/review/r[0-9]/
+design/review/r1[0-2]/
+design/review/landing/v1/
+design/review/landing/v2/
+design/review/landing/v3/film/
+design/review/legal/
+design/review/impl/

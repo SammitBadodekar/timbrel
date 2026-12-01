@@ -1,0 +1,86 @@
+/*
+ * The Timbrel look for every stageshow demo on the landing: the studio's
+ * dark tokens (apps/studio/src/assets/tokens.css) mapped onto the kit's.
+ * Each stage is the shot: a rounded tile a step lighter than the page, the
+ * app's window bleeding off its right and bottom edges.
+ */
+.tb-stage .ss-stage {
+  --ss-font: "Inter Tight Variable", "Inter Tight", system-ui, sans-serif;
+  --ss-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+  --ss-canvas: #121211;
+  --ss-surface: #121211;
+  --ss-chrome: #1a1a18;
+  --ss-raised: #1a1a18;
+  --ss-well: #0e0e0d;
+  --ss-fill: #262624;
+  --ss-line: rgb(244 242 236 / 0.08);
+  --ss-line-faint: rgb(244 242 236 / 0.05);
+  --ss-text: #a9a59c;
+  --ss-text-strong: #f4f2ec;
+  --ss-text-faint: #8d887f;
+  --ss-icon: #a9a59c;
+  --ss-icon-faint: #6b675f;
+  --ss-ink-1: rgb(244 242 236 / 0.05);
+  --ss-ink-2: rgb(244 242 236 / 0.07);
+  --ss-ink-3: rgb(244 242 236 / 0.1);
+  --ss-ink-4: rgb(244 242 236 / 0.13);
+  --ss-ink-5: rgb(244 242 236 / 0.2);
+  --ss-accent: #f4f2ec;
+  --ss-accent-2: #f4f2ec;
+  --ss-accent-soft: rgb(244 242 236 / 0.1);
+  --ss-accent-text: #f4f2ec;
+  --ss-radius-sm: 6px;
+  --ss-radius-md: 8px;
+  --ss-radius-lg: 12px;
+  --ss-radius-window: 14px;
+  --ss-shadow-hero: 0 0 0 1px rgb(244 242 236 / 0.09), 0 30px 60px -12px rgb(0 0 0 / 0.7);
+  --ss-shadow-window: 0 0 0 1px rgb(244 242 236 / 0.09), 0 30px 60px -12px rgb(0 0 0 / 0.7);
+  --ss-shadow-satellite: 0 0 0 1px rgb(244 242 236 / 0.12), 0 18px 40px -10px rgb(0 0 0 / 0.75);
+
+  overflow: hidden;
+  border-radius: 20px;
+  background:
+    radial-gradient(80% 60% at 0% 0%, rgb(244 242 236 / 0.035), transparent 70%),
+    #0e0e0d;
+  box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.07);
+  color: var(--ss-text);
+  font-family: var(--ss-font);
+}
+
+/* The app window: a hairline on top, the body one step above the tile. */
+.tb-stage .tb-win {
+  position: absolute;
+  box-shadow: var(--ss-shadow-hero);
+}
+
+.tb-stage .ss-button[data-variant="primary"] {
+  background: #f4f2ec;
+  color: #0b0b0a;
+  box-shadow: none;
+}
+.tb-stage .ss-button[data-variant="primary"][data-hover] {
+  background: #ffffff;
+}
+
+.tb-mono {
+  font-family: var(--ss-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+
+
+/*
+ * Phone width: every demo is the same app panel, 12px in from the stage's
+ * top, left and right, running off the bottom. No browser chrome and no
+ * phone shell: the app's own screen, cropped.
+ */
+.tb-stage .tb-panel {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 334px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-hero);
+}

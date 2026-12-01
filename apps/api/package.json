@@ -1,0 +1,27 @@
+{
+  "name": "api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts",
+    "test": "bun test",
+    "check-types": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@sinclair/typebox": "^0.34.52",
+    "@timbrel/core": "workspace:*",
+    "better-auth": "^1.7.7",
+    "dodopayments": "^2.55.0",
+    "drizzle-orm": "^0.45.4",
+    "elysia": "^1.4.30",
+    "postgres": "^3.4.9",
+    "standardwebhooks": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/bun": "1.3.14",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^5.9.2"
+  }
+}

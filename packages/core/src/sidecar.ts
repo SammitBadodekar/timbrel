@@ -76,7 +76,7 @@ export interface DoneEvent {
   event: "done";
   jobId: string;
   /** kind → absolute FLAC path. */
-  stems: Record<StemKind, string>;
+  stems: Partial<Record<StemKind, string>>;
   features: DetectedFeatures;
   durationSec: number;
 }

@@ -1,0 +1,145 @@
+---
+import LegalLayout from "../layouts/LegalLayout.astro";
+import V from "../components/legal/LegalValue.astro";
+
+const toc = [
+  { id: "overview", label: "What this covers" },
+  { id: "cookies-we-use", label: "Cookies we use" },
+  { id: "browser-storage", label: "Browser storage" },
+  { id: "no-tracking", label: "No tracking" },
+  { id: "third-party-pages", label: "Third-party pages" },
+  { id: "consent", label: "Why there’s no banner" },
+  { id: "control", label: "Your choices" },
+  { id: "changes", label: "Changes and contact" },
+] as const;
+---
+
+<LegalLayout
+  title="Cookie Policy"
+  description="Timbrel uses only strictly necessary cookies to keep you signed in, plus a few local preferences. No analytics or ad tracking."
+  path="/cookies"
+  toc={toc}
+>
+  <ul slot="summary">
+    <li>We use <strong>one kind of cookie</strong>: the ones that keep you signed in to the app. They’re strictly necessary.</li>
+    <li>The app also remembers a few <strong>preferences in your browser</strong>, like whether interface sounds are on.</li>
+    <li><strong>No analytics, advertising or social-media tracking.</strong> The marketing site sets no cookies of its own.</li>
+    <li>That’s why there’s <strong>no cookie banner</strong>: the law doesn’t require consent for strictly necessary storage.</li>
+  </ul>
+
+  <section id="overview">
+    <h2>What this covers</h2>
+    <p>
+      Cookies are small files a website stores in your browser. Similar technologies, such as localStorage and
+      sessionStorage, keep data in your browser too. This policy explains which of these Timbrel uses on timbrel.samz.in
+      and app.timbrel.samz.in, and why. It supplements our <a href="/privacy">Privacy Policy</a>.
+    </p>
+  </section>
+
+  <section id="cookies-we-use">
+    <h2>Cookies we use</h2>
+    <p>
+      Our sign-in system (built on the open-source library better-auth) sets these cookies when you sign in to the app.
+      They are first-party and strictly necessary: without them you can’t stay signed in.
+    </p>
+    <table class="legal-table">
+      <thead>
+        <tr>
+          <th scope="col">Cookie</th>
+          <th scope="col">Purpose</th>
+          <th scope="col">Duration</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row"><code>better-auth.session_token</code></th>
+          <td data-label="Purpose">Keeps you signed in and ties requests to your account. May carry a <code>__Secure-</code> prefix.</td>
+          <td data-label="Duration">Until the session expires or you sign out</td>
+        </tr>
+        <tr>
+          <th scope="row">Sign-in cookies</th>
+          <td data-label="Purpose">Short-lived cookies used while you sign in with Google, to protect the sign-in from forgery</td>
+          <td data-label="Duration">Minutes</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Cloudflare, which delivers our website, may set a strictly necessary security cookie to filter malicious traffic.
+    </p>
+  </section>
+
+  <section id="browser-storage">
+    <h2>Browser storage</h2>
+    <p>The app keeps a few small values in your browser. They never leave your device and aren’t used to track you.</p>
+    <table class="legal-table">
+      <thead>
+        <tr>
+          <th scope="col">Key</th>
+          <th scope="col">Purpose</th>
+          <th scope="col">Kept</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row"><code>timbrel-ui-sounds</code></th>
+          <td data-label="Purpose">Remembers whether you turned interface sounds on</td>
+          <td data-label="Kept">Until you clear it (localStorage)</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>timbrel:prism-intro</code></th>
+          <td data-label="Purpose">Plays the sign-in animation once per visit</td>
+          <td data-label="Kept">Until you close the tab (sessionStorage)</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>timbrel-checkout-balance</code></th>
+          <td data-label="Purpose">Lets the app confirm your purchase went through when you return from checkout</td>
+          <td data-label="Kept">Until you close the tab (sessionStorage)</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="no-tracking">
+    <h2>No tracking</h2>
+    <p>
+      We don’t use analytics cookies, advertising or retargeting pixels, social-media plugins, session-recording tools or
+      fingerprinting, on the marketing site or in the app. Our fonts are served from our own site, not from a third-party
+      font service.
+    </p>
+    <p>If that ever changes, we’ll update this policy and ask for your consent first where the law requires it.</p>
+  </section>
+
+  <section id="third-party-pages">
+    <h2>Third-party pages</h2>
+    <p>
+      Some steps take you to another company’s pages, which set their own cookies under their own policies: Google’s
+      sign-in page if you choose “Sign in with Google”, and Dodo Payments’ checkout when you subscribe.
+    </p>
+  </section>
+
+  <section id="consent">
+    <h2>Why there’s no banner</h2>
+    <p>
+      Under the EU ePrivacy rules, the UK’s PECR and similar laws, consent isn’t needed for cookies and storage that are
+      strictly necessary to provide a service you asked for, or that remember a choice you made. Everything listed above
+      falls into those categories, so we don’t show a cookie banner.
+    </p>
+  </section>
+
+  <section id="control">
+    <h2>Your choices</h2>
+    <p>
+      You can view, block or delete cookies and site data in your browser settings. If you block or delete the sign-in
+      cookies, you’ll be signed out and won’t be able to use the app until you allow them again. Clearing site data resets
+      your local preferences.
+    </p>
+  </section>
+
+  <section id="changes">
+    <h2>Changes and contact</h2>
+    <p>
+      We’ll update this policy if we change what we store. The date at the top shows the current version. Questions:
+      <V k="contactEmail" />.
+    </p>
+  </section>
+</LegalLayout>

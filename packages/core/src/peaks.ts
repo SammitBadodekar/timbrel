@@ -56,3 +56,32 @@ export function computePeaks(
   }
   return out;
 }
+
+/**
+ * Each stem's share of the mix's energy, from cached peaks: the RMS of every
+ * stem's peak envelope, normalised so the shares sum to 1 (rounded to 4
+ * places). Drives generated covers. Null when there is no signal at all.
+ */
+export function stemEnergyFromPeaks(
+  stems: Partial<Record<StemKind, number[]>>,
+): Partial<Record<StemKind, number>> | null {
+  const rms: [StemKind, number][] = [];
+  for (const [kind, values] of Object.entries(stems) as [
+    StemKind,
+    number[] | undefined,
+  ][]) {
+    if (!Array.isArray(values) || values.length === 0) continue;
+    let sum = 0;
+    for (const v of values) {
+      const a = typeof v === "number" && Number.isFinite(v) ? Math.abs(v) : 0;
+      sum += a * a;
+    }
+    rms.push([kind, Math.sqrt(sum / values.length)]);
+  }
+  const total = rms.reduce((acc, [, value]) => acc + value, 0);
+  if (!(total > 0)) return null;
+  const out: Partial<Record<StemKind, number>> = {};
+  for (const [kind, value] of rms)
+    out[kind] = Math.round((value / total) * 10_000) / 10_000;
+  return out;
+}

@@ -1,0 +1,154 @@
+---
+import LegalLayout from "../layouts/LegalLayout.astro";
+import V from "../components/legal/LegalValue.astro";
+
+const toc = [
+  { id: "purpose", label: "What Timbrel is for" },
+  { id: "your-rights", label: "Rights to your music" },
+  { id: "stems", label: "Using what you make" },
+  { id: "not-allowed", label: "What’s not allowed" },
+  { id: "notices", label: "Copyright notices" },
+  { id: "counter-notices", label: "Counter-notices" },
+  { id: "repeat-infringers", label: "Repeat infringers" },
+  { id: "other-reports", label: "Other reports" },
+  { id: "enforcement", label: "Enforcement" },
+] as const;
+---
+
+<LegalLayout
+  title="Acceptable Use and Copyright"
+  description="How you may use Timbrel, your responsibility for rights to the music you add, and how to report copyright infringement."
+  path="/acceptable-use"
+  toc={toc}
+>
+  <ul slot="summary">
+    <li>Only add music you <strong>own or have the rights</strong> to process.</li>
+    <li>Use stems for <strong>personal practice, study</strong> and other lawful use. Don’t share stems of others’ music without permission.</li>
+    <li>Don’t abuse, overload, scrape or get around the limits of the Service.</li>
+    <li>Rights holders can send us a <strong>notice</strong> and we’ll remove infringing material. <strong>Repeat infringers</strong> lose their accounts.</li>
+  </ul>
+
+  <section id="purpose">
+    <h2>What Timbrel is for</h2>
+    <p>
+      Timbrel helps musicians practise and study songs by separating them into stems and analysing them. This policy is
+      part of our <a href="/terms">Terms of Service</a>. It applies to everything you add to, make with, or do on the
+      Service.
+    </p>
+  </section>
+
+  <section id="your-rights">
+    <h2>Rights to your music</h2>
+    <p>
+      Songs are usually protected by copyright, often in both the composition and the recording. Before you upload a file
+      or import a link, you must:
+    </p>
+    <ul>
+      <li>own the recording, or have a licence or permission from the rights holders that covers copying and processing it this way; or</li>
+      <li>be sure your use is otherwise allowed by the law where you live, for example under a private-study or personal-use exception, or fair use.</li>
+    </ul>
+    <p>
+      Copyright exceptions differ a lot between countries, and some are narrow. It’s your responsibility to know what applies
+      to you. Importing from a link doesn’t change this: we fetch the recording on your instruction, and you need the same
+      rights as for an upload.
+    </p>
+  </section>
+
+  <section id="stems">
+    <h2>Using what you make</h2>
+    <p>You may use stems, analysis and other output for:</p>
+    <ul>
+      <li>personal practice, such as playing along with a song with your instrument muted;</li>
+      <li>study, transcription and teaching, where lawful; and</li>
+      <li>music you own, or have licensed, in any way your rights allow.</li>
+    </ul>
+    <p>
+      You must not publish, upload, distribute, sell, stream, or use in a release, remix, sample, cover, karaoke track or
+      video any stem or output from a copyrighted work unless you have permission from the rights holders. We don’t grant,
+      and can’t grant, any rights in the underlying music.
+    </p>
+  </section>
+
+  <section id="not-allowed">
+    <h2>What’s not allowed</h2>
+    <p>You must not use the Service to:</p>
+    <ul>
+      <li>infringe copyright, trademark, privacy, publicity or other rights;</li>
+      <li>upload unlawful content, malware, or recordings of people made or shared without their consent where that’s required;</li>
+      <li>build a library, catalogue or dataset of other people’s music or stems, or train machine-learning models on output from copyrighted works without permission;</li>
+      <li>resell, sublicense or offer the Service, its output or API to others, or run it as part of another service;</li>
+      <li>scrape, crawl, or automate access except through features we provide;</li>
+      <li>get around usage limits, rate limits, the free tier or payment, including through multiple accounts;</li>
+      <li>probe, attack or overload our systems, or interfere with other users; or</li>
+      <li>reverse-engineer the Service, except where the law allows it despite this restriction.</li>
+    </ul>
+  </section>
+
+  <section id="notices">
+    <h2>Copyright notices</h2>
+    <p>
+      We respect the rights of creators and respond to clear notices of alleged infringement, including under the US
+      Digital Millennium Copyright Act (DMCA) and similar laws elsewhere. Songs in Timbrel are private to the user who added
+      them and are not published, but we will still act on valid notices.
+    </p>
+    <p>Send notices to our copyright agent at <V k="contactEmail" />, or by post to <V k="entity" />, <V k="address" />. Include:</p>
+    <ol>
+      <li>your physical or electronic signature, as the rights holder or someone authorised to act for them;</li>
+      <li>the copyrighted work you say is infringed;</li>
+      <li>enough information to identify the material, such as the account email, song title or other details you have;</li>
+      <li>your name, address, telephone number and email address;</li>
+      <li>a statement that you have a good-faith belief the use isn’t authorised by the rights holder, its agent or the law; and</li>
+      <li>a statement that the information in your notice is accurate and, under penalty of perjury, that you are authorised to act for the rights holder.</li>
+    </ol>
+    <p>
+      When we receive a valid notice, we’ll remove or disable access to the material, and tell the affected user and give
+      them a copy of the notice. Knowingly misrepresenting that material is infringing can make you liable for damages.
+    </p>
+  </section>
+
+  <section id="counter-notices">
+    <h2>Counter-notices</h2>
+    <p>
+      If your material was removed and you believe it was a mistake or misidentification, you can send a counter-notice to
+      the same address, including:
+    </p>
+    <ol>
+      <li>your physical or electronic signature;</li>
+      <li>the material removed and where it was before removal;</li>
+      <li>a statement under penalty of perjury that you have a good-faith belief it was removed by mistake or misidentification;</li>
+      <li>your name, address and telephone number; and</li>
+      <li>a statement that you consent to the jurisdiction of the courts for your address (or, if you’re outside the US, any judicial district in which we may be found) and will accept service of process from the person who sent the notice.</li>
+    </ol>
+    <p>
+      We’ll forward a valid counter-notice to the person who sent the original notice. Unless they tell us within 10 to 14
+      business days that they’ve filed a court action, we may restore the material.
+    </p>
+  </section>
+
+  <section id="repeat-infringers">
+    <h2>Repeat infringers</h2>
+    <p>
+      We terminate, in appropriate circumstances, the accounts of users who are repeat infringers. As a rule, an account that
+      is the subject of valid notices on more than one occasion, without a successful counter-notice, may be closed. We may
+      also close an account after a single notice where the infringement is clear and serious. A closed account’s content
+      is deleted, and we may prevent the person from opening new accounts.
+    </p>
+  </section>
+
+  <section id="other-reports">
+    <h2>Other reports</h2>
+    <p>
+      To report other illegal content or abuse of the Service, email <V k="contactEmail" /> with the details and why you
+      believe it breaks the law or this policy. We’ll review reports promptly and tell you what we decide where we can.
+    </p>
+  </section>
+
+  <section id="enforcement">
+    <h2>Enforcement</h2>
+    <p>
+      If you break this policy, we may remove content, limit features, suspend or close your account, and report illegal
+      activity to the authorities. We’ll act proportionately and, where reasonable, tell you why and let you respond.
+      Decisions can be appealed by replying to our message or emailing <V k="contactEmail" />.
+    </p>
+  </section>
+</LegalLayout>

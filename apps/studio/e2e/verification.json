@@ -1,0 +1,29 @@
+{
+  "checks": {
+    "types": "passed",
+    "lint": "passed",
+    "build": "passed",
+    "playwright": {
+      "passed": 2,
+      "duration": "22.5s"
+    },
+    "motion": {
+      "version": "0.11.1",
+      "score": 94
+    }
+  },
+  "screenshots": [
+    "e2e/screenshots/01-login.png",
+    "e2e/screenshots/02-library.png",
+    "e2e/screenshots/03-stem-picker.png",
+    "e2e/screenshots/04-confirm-cost.png",
+    "e2e/screenshots/05-upload-progress.png",
+    "e2e/screenshots/06-studio.png",
+    "e2e/screenshots/07-export.png",
+    "e2e/screenshots/08-credits.png",
+    "e2e/screenshots/09-purchase-success.png",
+    "e2e/screenshots/10-mobile-studio.png",
+    "e2e/screenshots/11-insufficient-credits.png"
+  ],
+  "contractDeviations": []
+}

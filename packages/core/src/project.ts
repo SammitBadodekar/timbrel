@@ -43,6 +43,14 @@ export interface ProjectFile {
   loops: LoopRegion[];
   /** Manual beat-grid nudge in seconds (auto downbeat detection is imperfect). */
   beatGridOffsetSec: number;
+  /** Active, immutable separation. Missing on legacy six-stem projects. */
+  separation?: {
+    provider: "modal";
+    model: string;
+    directory: string;
+    stems: StemKind[];
+    mixGain: number;
+  };
   /** ISO-8601. */
   updatedAt: string;
 }

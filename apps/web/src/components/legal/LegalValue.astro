@@ -1,0 +1,23 @@
+---
+/**
+ * One value from LEGAL. Unfilled placeholders render highlighted so they
+ * can't slip through review; a real contact email renders as a mailto link.
+ */
+import { LEGAL, isPlaceholder } from "../../lib/legal";
+
+interface Props {
+  k: "entity" | "address" | "governingLaw" | "contactEmail";
+}
+const value: string = LEGAL[Astro.props.k];
+const pending = isPlaceholder(value);
+---
+
+{
+  pending ? (
+    <mark class="legal-ph" title="Placeholder: fill in src/lib/legal.ts">{value}</mark>
+  ) : Astro.props.k === "contactEmail" ? (
+    <a href={`mailto:${value}`}>{value}</a>
+  ) : (
+    value
+  )
+}

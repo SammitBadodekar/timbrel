@@ -1,0 +1,69 @@
+/*
+ * Timbrel dark design system ("studio at night"). Source of truth:
+ * timbrel/design/timbrel-saas.pen and timbrel/design/DESIGN-SPEC.md.
+ * Rule: chrome is warm off-white on near-black; the ONLY hues are stem
+ * identities (--stem-*). Status, progress, credits, loop and meters use
+ * off-white at varying opacity, never a stem hue.
+ */
+@theme {
+  --font-sans: "Inter Tight Variable", "Inter", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+  --font-display: "Instrument Serif", Georgia, serif;
+}
+:root {
+  color-scheme: dark;
+  --tb-bg: #0b0b0a;
+  --tb-panel: #121211;
+  --tb-card: #1a1a18;
+  --tb-card-hover: #222220;
+  --tb-edge: #262624;
+  --tb-edge-strong: #34332f;
+  --tb-text: #f4f2ec;
+  --tb-text-2: #a9a59c; /* secondary text, ≥ 4.5:1 on panel */
+  --tb-text-3: #8d887f; /* tertiary, labels */
+  --tb-off-6: rgb(244 242 236 / 0.06);
+  --tb-off-10: rgb(244 242 236 / 0.1);
+  --tb-off-20: rgb(244 242 236 / 0.2);
+  --tb-off-40: rgb(244 242 236 / 0.4);
+  --tb-off-70: rgb(244 242 236 / 0.7);
+  --stem-vocals: #ff5a36;
+  --stem-drums: #2f6bff;
+  --stem-bass: #7b4dff;
+  --stem-guitar: #f2a100;
+  --stem-guitar-2: #ffd98a; /* T1 · FIXES-r12 */
+  --stem-piano: #13a37b;
+  --stem-synth: #e0409a;
+  --stem-strings: #0aa2c0;
+  --stem-other: #8e9198;
+
+  /* Legacy names used by existing components, remapped to the dark system. */
+  --background: var(--tb-bg);
+  --foreground: var(--tb-text);
+  --card: var(--tb-card);
+  --popover: var(--tb-card);
+  --primary: var(--tb-text);
+  --secondary: var(--tb-card);
+  --muted-foreground: var(--tb-text-2);
+  --border: var(--tb-edge);
+  --tabs-bar-bg: var(--tb-card);
+  --tabs-pill-bg: var(--tb-edge-strong);
+  --tabs-text-muted: var(--tb-text-2);
+}
+body {
+  background: var(--tb-bg);
+  color: var(--tb-text);
+  font-family: var(--font-sans);
+}
+:focus-visible {
+  outline: 2px solid var(--tb-text);
+  outline-offset: 2px;
+}
+.tb-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.tb-display {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+}

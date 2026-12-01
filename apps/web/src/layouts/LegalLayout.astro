@@ -1,0 +1,165 @@
+---
+/**
+ * Shell for the legal pages: header, draft notice, title + date, a summary
+ * box (the `summary` slot), then a sticky table of contents beside a 68ch
+ * reading column. Self-contained: imports only the fonts, legal.css and the
+ * Logo, never the landing page's styles or sections.
+ */
+import "@fontsource-variable/inter-tight";
+import "@fontsource/geist-mono/400.css";
+import "../styles/legal.css";
+import Logo from "../components/Logo.astro";
+import { APP_URL, SITE_URL } from "../lib/site";
+import { LEGAL, LEGAL_PAGES, type TocItem } from "../lib/legal";
+
+interface Props {
+  /** Page title, e.g. "Privacy Policy". */
+  title: string;
+  /** Meta description. */
+  description: string;
+  /** Route, e.g. "/privacy". */
+  path: string;
+  /** Section anchors in page order; each must match a section id. */
+  toc: readonly TocItem[];
+}
+const { title, description, path, toc } = Astro.props;
+
+const updated = new Date(`${LEGAL.lastUpdated}T00:00:00Z`);
+const updatedLabel = updated.toLocaleDateString("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const year = updated.getUTCFullYear();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`${title} · Timbrel`}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={`${SITE_URL}${path}`} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0b0b0a" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content={`${SITE_URL}${path}`} />
+    <meta property="og:title" content={`${title} · Timbrel`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={`${SITE_URL}/og.png`} />
+    {LEGAL.draft && <meta name="robots" content="noindex" />}
+  </head>
+  <body class="legal">
+    <a class="legal-skip" href="#content">Skip to content</a>
+    <header class="legal-header">
+      <div class="legal-header-inner">
+        <a class="legal-home" href="/" aria-label="Timbrel home">
+          <Logo size={20} />
+        </a>
+        <a class="legal-app" href={APP_URL}>Open Timbrel</a>
+      </div>
+    </header>
+
+    <main id="content" class="legal-main">
+      {
+        LEGAL.draft && (
+          <p class="legal-draft" role="note">
+            <span class="legal-draft-dot" aria-hidden="true" />
+            Draft. Pending legal review.
+          </p>
+        )
+      }
+
+      <div class="legal-intro">
+        <p class="legal-eyebrow">Legal</p>
+        <h1 class="legal-title">{title}</h1>
+        <p class="legal-updated">
+          Last updated <time datetime={LEGAL.lastUpdated}>{updatedLabel}</time>
+        </p>
+      </div>
+
+      <div class="legal-grid">
+        <nav class="legal-toc" aria-labelledby="toc-title">
+          <p class="legal-toc-title" id="toc-title">On this page</p>
+          <ol>
+            {
+              toc.map((item) => (
+                <li>
+                  <a href={`#${item.id}`}>{item.label}</a>
+                </li>
+              ))
+            }
+          </ol>
+        </nav>
+
+        <div class="legal-body">
+          <aside class="legal-summary" aria-labelledby="summary-title">
+            <h2 class="legal-summary-title" id="summary-title">The short version</h2>
+            <slot name="summary" />
+            <p class="legal-summary-note">
+              This summary is for convenience. The full text below is what applies.
+            </p>
+          </aside>
+
+          <article class="legal-prose">
+            <slot />
+          </article>
+        </div>
+      </div>
+    </main>
+
+    <footer class="legal-footer">
+      <div class="legal-footer-inner">
+        <nav aria-label="Legal">
+          <ul>
+            {
+              LEGAL_PAGES.map((page) => (
+                <li>
+                  <a href={page.href} aria-current={page.href === path ? "page" : undefined}>
+                    {page.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <p>© {year} Timbrel</p>
+      </div>
+    </footer>
+
+    <script>
+      // Highlight the section in view in the table of contents.
+      const links = new Map(
+        [...document.querySelectorAll<HTMLAnchorElement>(".legal-toc a")].map((a) => [
+          a.hash.slice(1),
+          a,
+        ]),
+      );
+      const sections = [...links.keys()]
+        .map((id) => document.getElementById(id))
+        .filter((el): el is HTMLElement => !!el);
+      const visible = new Set<string>();
+      const sync = () => {
+        const current = sections.find((s) => visible.has(s.id));
+        links.forEach((a, id) =>
+          a.toggleAttribute("data-active", !!current && id === current.id),
+        );
+      };
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries)
+            entry.isIntersecting
+              ? visible.add(entry.target.id)
+              : visible.delete(entry.target.id);
+          sync();
+        },
+        { rootMargin: "-80px 0px -55% 0px" },
+      );
+      sections.forEach((s) => observer.observe(s));
+    </script>
+  </body>
+</html>

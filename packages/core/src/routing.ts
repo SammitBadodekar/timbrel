@@ -97,13 +97,20 @@ export function assignDeviceTag(
 }
 
 /** The tag currently assigned to a device, or null if untagged. */
-export function deviceTag(devices: SavedDevice[], deviceId: string): string | null {
+export function deviceTag(
+  devices: SavedDevice[],
+  deviceId: string,
+): string | null {
   return devices.find((d) => d.deviceId === deviceId)?.tag ?? null;
 }
 
 /** The distinct tag names in use, sorted for stable display. */
 export function allTags(devices: SavedDevice[]): string[] {
-  return [...new Set(devices.map((d) => d.tag).filter((t): t is string => t !== null))].sort();
+  return [
+    ...new Set(
+      devices.map((d) => d.tag).filter((t): t is string => t !== null),
+    ),
+  ].sort();
 }
 
 /** What a single channel resolves to at playback time. */
@@ -153,7 +160,11 @@ export function resolveRouting(
   const connected = new Set(connectedIds);
   connected.add(SYSTEM_SINK_ID); // the OS default sink is always available
 
-  const defaultIds = resolveTargetList(rig.defaultTarget, rig.devices, connected);
+  const defaultIds = resolveTargetList(
+    rig.defaultTarget,
+    rig.devices,
+    connected,
+  );
   const defaultResolved = defaultIds.length > 0 ? defaultIds : [SYSTEM_SINK_ID];
 
   const out = {} as ResolvedRouting;
@@ -179,9 +190,12 @@ export function resolveRouting(
  * non-blocking "these will drift out of sync" warning. We can't *measure*
  * latency from the web API, so any cross-device split warns (honest, not clever).
  */
-export function routingSpansMultipleDevices(resolved: ResolvedRouting): boolean {
+export function routingSpansMultipleDevices(
+  resolved: ResolvedRouting,
+  stems: readonly StemKind[] = STEM_KINDS,
+): boolean {
   const ids = new Set<string>();
-  for (const k of STEM_KINDS) {
+  for (const k of stems) {
     const r = resolved[k];
     if (!r.silent) for (const id of r.deviceIds) ids.add(id);
   }

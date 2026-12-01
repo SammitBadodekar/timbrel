@@ -13,3 +13,4 @@ export * from "./match.js";
 export * from "./youtube.js";
 export * from "./lyrics.js";
 export * from "./routing.js";
+export * from "./web.js";

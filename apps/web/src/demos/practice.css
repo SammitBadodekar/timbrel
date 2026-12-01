@@ -1,0 +1,620 @@
+/* Demo 2, Practice. Everything scoped under .pr. */
+/* The window runs off the right and the bottom; the dock stays whole above the crop. */
+.pr .pr-win {
+  left: 32px;
+  top: 32px;
+  width: 860px;
+  height: 520px;
+}
+.pr .ss-stage[data-layout="compact"] .pr-win {
+  left: 12px;
+  top: 12px;
+  width: 334px;
+  height: 480px;
+}
+.pr .pr-body {
+  display: flex;
+  flex-direction: column;
+  background: var(--ss-surface);
+}
+/* The tempo: a fixed two-digit cell; the value swaps whole in 150ms. */
+.pr .pr-num {
+  display: inline-block;
+  width: 2ch;
+  text-align: right;
+}
+.pr .pr-num .ss-states {
+  width: 2ch;
+}
+.pr .pr-num .ss-states__item {
+  transition: opacity 100ms ease, filter 100ms ease, transform 0s 100ms;
+}
+.pr .pr-num .ss-states__item[data-on] {
+  transition: opacity 150ms ease-out, filter 150ms ease-out, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Header ───────────────────────────────────────────────────────────── */
+.pr .pr-head {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 60px;
+  flex: none;
+  padding: 0 116px 0 22px;
+}
+.pr .ss-stage[data-layout="compact"] .pr-head {
+  height: 56px;
+  gap: 12px;
+  padding: 0 12px 0 14px;
+}
+.pr .pr-title {
+  color: var(--ss-text-strong);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.pr .ss-stage[data-layout="compact"] .pr-title {
+  font-size: 15px;
+}
+.pr .pr-sub {
+  margin-top: 2px;
+  color: var(--ss-text-faint);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.pr .pr-stats {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.pr .pr-stat {
+  display: grid;
+  gap: 3px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--ss-raised);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+}
+.pr .pr-stat > span {
+  color: var(--ss-text-faint);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+/* "· orig 92" always holds its room in the chip; only its opacity changes. */
+.pr .pr-stat em {
+  font-style: normal;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.pr .pr-stat em[data-on] {
+  opacity: 1;
+  transition: opacity 250ms ease 150ms;
+}
+.pr .pr-stat b {
+  display: block;
+  color: var(--ss-text-strong);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.pr .pr-stat--inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+}
+.pr .pr-dot {
+  color: var(--ss-text-faint);
+}
+
+/* ── Timeline ─────────────────────────────────────────────────────────── */
+.pr .pr-grid {
+  display: grid;
+  grid-template-columns: var(--head) minmax(0, 1fr);
+  flex: none;
+  margin: 0 0 0 22px;
+  border-radius: 12px 0 0 12px;
+  background: #0e0e0d;
+  overflow: hidden;
+}
+.pr .ss-stage[data-layout="compact"] .pr-grid {
+  margin: 0 12px;
+  border-radius: 12px;
+  isolation: isolate;
+  clip-path: inset(0 round 12px);
+}
+/* Ruler, sections, chords, then the lanes. The loop's label lives in the
+   Sections row, so nothing ever covers a bar number. */
+.pr .pr-labels,
+.pr .pr-track {
+  --lanes-top: 86px;
+  display: grid;
+  grid-template-rows: 28px 30px 28px repeat(5, var(--lane-h));
+}
+.pr .ss-stage[data-layout="compact"] .pr-labels,
+.pr .ss-stage[data-layout="compact"] .pr-track {
+  --lanes-top: 78px;
+  grid-template-rows: 26px 26px 26px repeat(5, var(--lane-h));
+}
+.pr .pr-labels {
+  border-right: 1px solid var(--ss-line);
+}
+.pr .pr-rowlabel {
+  display: flex;
+  align-items: center;
+  padding-left: 14px;
+  border-bottom: 1px solid var(--ss-line-faint);
+  color: var(--ss-text-faint);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pr .ss-stage[data-layout="compact"] .pr-rowlabel {
+  padding-left: 12px;
+}
+.pr .pr-labels > .pr-rowlabel:first-child {
+  align-items: flex-end;
+  padding-bottom: 5px;
+}
+/* The chord cue: what's next, beside the chord row. */
+.pr .pr-cue b {
+  color: var(--ss-text-strong);
+  font-weight: 600;
+}
+/* One line of text with real single spaces; the beat count sits in a fixed
+   cell, and the chord's cell eases to its name's width. */
+.pr .pr-cue-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.28em;
+  white-space: nowrap;
+}
+.pr .pr-beats {
+  display: inline-block;
+  flex: none;
+  width: 1ch;
+  font-weight: 500 !important;
+  text-align: center;
+}
+.pr .pr-next {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  text-align: left;
+  transition: width 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Each chord's own width, so the following word keeps one space. */
+.pr .pr-next[data-chord="F"] {
+  width: 6.5px;
+}
+.pr .pr-next[data-chord="C"] {
+  width: 8px;
+}
+.pr .pr-next[data-chord="G"] {
+  width: 8.5px;
+}
+.pr .pr-next[data-chord="Am"] {
+  width: 17px;
+}
+.pr .pr-lanehead {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid var(--ss-line-faint);
+}
+.pr .ss-stage[data-layout="compact"] .pr-lanehead {
+  padding: 0 8px 0 12px;
+}
+.pr .pr-lanehead::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--hue);
+  transition: opacity 150ms linear;
+}
+.pr .pr-lanename {
+  color: var(--ss-text-strong);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  transition: color 150ms linear;
+}
+.pr .ss-stage[data-layout="compact"] .pr-lanename {
+  font-size: 12.5px;
+}
+.pr .pr-lanehead[data-dim] .pr-lanename {
+  color: var(--ss-text-faint);
+}
+.pr .pr-lanehead[data-dim]::before {
+  opacity: 0.35;
+}
+.pr .pr-sm {
+  display: flex;
+  gap: 4px;
+}
+.pr .pr-btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--ss-raised);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+  color: var(--ss-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  transition:
+    background 150ms ease,
+    color 150ms ease;
+}
+.pr .pr-btn[data-hover] {
+  background: #262624;
+}
+.pr .pr-btn[data-on] {
+  background: #f4f2ec;
+  color: #0b0b0a;
+  box-shadow: none;
+}
+
+.pr .pr-timeline {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+.pr .pr-track {
+  position: relative;
+}
+.pr .pr-ruler,
+.pr .pr-sections,
+.pr .pr-chords {
+  position: relative;
+  border-bottom: 1px solid var(--ss-line-faint);
+}
+.pr .pr-barno {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  border-left: 1px solid var(--ss-line);
+  color: var(--ss-text-faint);
+  font-size: 10.5px;
+}
+.pr .pr-section {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  border-radius: 6px;
+  background: rgb(244 242 236 / 0.05);
+  color: var(--ss-text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    background 150ms ease,
+    color 150ms ease;
+}
+.pr .ss-stage[data-layout="compact"] .pr-section {
+  top: 3px;
+  bottom: 3px;
+  padding-left: 6px;
+  font-size: 11px;
+}
+.pr .pr-section[data-hover] {
+  background: rgb(244 242 236 / 0.09);
+}
+.pr .pr-section[data-on] {
+  background: rgb(244 242 236 / 0.14);
+  color: var(--ss-text-strong);
+  transition-duration: 250ms;
+}
+.pr .pr-chord {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  display: flex;
+  align-items: center;
+  padding-left: 5px;
+  border-radius: 5px;
+  color: var(--ss-text-faint);
+  font-size: 11px;
+  transition:
+    background 150ms ease,
+    color 150ms ease;
+}
+.pr .ss-stage[data-layout="compact"] .pr-chord {
+  padding-left: 3px;
+  font-size: 10.5px;
+}
+.pr .pr-chord[data-on] {
+  background: rgb(244 242 236 / 0.12);
+  color: var(--ss-text-strong);
+}
+.pr .pr-lane {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--ss-line-faint);
+  transition: opacity 150ms linear;
+}
+.pr .pr-lane svg {
+  display: block;
+}
+.pr .pr-lane[data-dim] {
+  opacity: 0.22;
+}
+
+/*
+ * The loop region: 1px edges at 40% with a 6px tinted band inside each, a
+ * faint fill between. It grows from the chorus's left edge, and its right
+ * edge sits on the bar-13 gridline.
+ */
+.pr .pr-loop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(
+    90deg,
+    rgb(244 242 236 / 0.4) 0 1px,
+    rgb(244 242 236 / 0.1) 1px 7px,
+    rgb(244 242 236 / 0.035) 7px calc(100% - 7px),
+    rgb(244 242 236 / 0.1) calc(100% - 7px) calc(100% - 1px),
+    rgb(244 242 236 / 0.4) calc(100% - 1px)
+  );
+  clip-path: inset(0 100% 0 0);
+  pointer-events: none;
+  transition: clip-path 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pr .pr-loop[data-on] {
+  clip-path: inset(0 0 0 0);
+  transition-duration: 250ms;
+}
+/* At each wrap the loop's left edge lights for 150ms in total as the playhead
+   lands: held for 75ms, then out by 150ms. */
+.pr .pr-loop::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--lanes-top);
+  bottom: 0;
+  width: 2px;
+  background: #f4f2ec;
+  box-shadow: 0 0 10px 1px rgb(244 242 236 / 0.35);
+  opacity: 0;
+}
+.pr .pr-loop[data-wrap="odd"]::before {
+  animation: pr-edge-a 150ms ease-out;
+}
+.pr .pr-loop[data-wrap="even"]::before {
+  animation: pr-edge-b 150ms ease-out;
+}
+@keyframes pr-edge-a {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes pr-edge-b {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The playhead: 2px at full strength, with a 6px cap on the ruler. */
+/* The playhead's line runs only through the lanes; its cap alone sits in
+   the ruler, above the bar numbers. It never strikes through text. */
+.pr .pr-playhead {
+  position: absolute;
+  z-index: 4;
+  top: var(--lanes-top);
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  border-radius: 1px;
+  background: #f4f2ec;
+  transition: transform 50ms linear;
+  will-change: transform;
+}
+.pr .pr-playhead::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--lanes-top));
+  left: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 0 0 3px 3px;
+  background: #f4f2ec;
+}
+.pr .pr-playhead[data-snap] {
+  transition: none;
+}
+/* Reaching the loop's end it fades out, then reappears at the start. */
+.pr .pr-playhead[data-out] {
+  opacity: 0;
+  transition:
+    transform 50ms linear,
+    opacity 120ms ease-in;
+}
+/* After the wrap it fades in at the loop's start rather than popping there. */
+.pr .pr-playhead[data-wrap="odd"] {
+  animation: pr-wrap-a 200ms ease-out;
+}
+.pr .pr-playhead[data-wrap="even"] {
+  animation: pr-wrap-b 200ms ease-out;
+}
+@keyframes pr-wrap-a {
+  from {
+    opacity: 0.15;
+  }
+}
+@keyframes pr-wrap-b {
+  from {
+    opacity: 0.15;
+  }
+}
+
+/* ── Dock ─────────────────────────────────────────────────────────────── */
+.pr .pr-dock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 60px;
+  flex: none;
+  padding: 0 116px 0 22px;
+}
+.pr .ss-stage[data-layout="compact"] .pr-dock {
+  height: 60px;
+  gap: 8px;
+  padding: 0 12px 0 14px;
+}
+.pr .pr-round {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ss-raised);
+  color: var(--ss-text-strong);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+}
+.pr .pr-round--small {
+  width: 32px;
+  height: 32px;
+  color: var(--ss-text);
+}
+.pr .pr-play {
+  background: #f4f2ec;
+  color: #0b0b0a;
+  box-shadow: none;
+}
+.pr .pr-time {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 112px;
+  white-space: nowrap;
+}
+.pr .ss-stage[data-layout="compact"] .pr-time {
+  min-width: 56px;
+}
+.pr .pr-time b {
+  color: var(--ss-text-strong);
+  font-size: 17px;
+  font-weight: 500;
+}
+.pr .ss-stage[data-layout="compact"] .pr-time b {
+  font-size: 15px;
+}
+.pr .pr-time span {
+  color: var(--ss-text-faint);
+  font-size: 12px;
+}
+.pr .pr-loopbtn {
+  min-width: 148px;
+}
+.pr .pr-loopbtn[data-on] {
+  background: rgb(244 242 236 / 0.14);
+  color: var(--ss-text-strong);
+}
+.pr .pr-speed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.pr .pr-group-label {
+  color: var(--ss-text);
+  font-size: 12.5px;
+}
+.pr .pr-seg {
+  --ss-row: 30px;
+  width: 168px;
+  background: var(--ss-raised);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+  border-radius: 10px;
+  padding: 3px;
+}
+.pr .pr-seg .ss-seg__thumb {
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--n));
+  border-radius: 7px;
+  background: rgb(244 242 236 / 0.16);
+  box-shadow: none;
+}
+.pr .pr-seg .ss-seg__option {
+  font-size: 12px;
+}
+.pr .ss-stage[data-layout="compact"] .pr-seg {
+  width: 150px;
+}
+.pr .ss-stage[data-layout="compact"] .pr-btn {
+  width: 24px;
+  height: 20px;
+  font-size: 11px;
+}
+/* A section name shows whole or not at all (see SectionName). */
+.pr .pr-sec-name {
+  flex: none;
+}
+.pr .pr-sec-name[data-hidden] {
+  visibility: hidden;
+}
+.pr .pr-sec-label .ss-states__item {
+  white-space: nowrap;
+}
+.pr .ss-stage[data-layout="compact"] .pr-head {
+  height: 52px;
+}
+.pr .ss-stage[data-layout="compact"] .pr-dock {
+  height: 56px;
+}
+.pr .pr-beat-word {
+  display: inline-block;
+  min-width: 30px;
+}
+/* Phone: the timeline fades out at its right edge rather than cutting a label. */
+.pr .ss-stage[data-layout="compact"] .pr-timeline {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+}
+/* Phone: the original tempo struck through beside the new one. */
+.pr .pr-orig {
+  color: var(--ss-text-faint);
+  text-decoration: line-through;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.pr .pr-orig[data-on] {
+  opacity: 1;
+  transition: opacity 250ms ease 150ms;
+}

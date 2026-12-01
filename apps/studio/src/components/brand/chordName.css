@@ -1,0 +1,26 @@
+/*
+ * Accidentals (C3, FIXES-r12): ♭ / ♯ from Noto Music at 1.0× the text size,
+ * raised 0.12em. Geist Mono's fallbacks render ♭ tiny and low; Noto Music is
+ * subset to U+266D–266F (1 KB, OFL — see assets/fonts/NOTO-MUSIC-OFL.txt).
+ */
+@font-face {
+  font-family: "Noto Music Accidentals";
+  src: url("../../assets/fonts/noto-music-accidentals.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+266D-266F;
+}
+.tb-chord {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.tb-acc {
+  position: relative;
+  top: -0.12em;
+  font-family: "Noto Music Accidentals", "Noto Music", serif;
+  font-size: 1em;
+  font-weight: 400;
+  line-height: 1;
+}

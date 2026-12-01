@@ -1,0 +1,167 @@
+---
+/**
+ * Only what the page above doesn't already answer. The first item, the
+ * files you can upload, is open. Open and close are 250ms and 150ms
+ * (instant under reduced motion); one plus, drawn at 1.5px, turns 45° into
+ * a cross and changes colour.
+ */
+import { SUPPORT_EMAIL } from "../lib/site";
+
+const faqs = [
+  {
+    q: "Which files can I upload?",
+    a: "MP3, WAV, FLAC or M4A, up to 10 minutes long.",
+  },
+  {
+    q: "Can I use a Spotify link?",
+    a: "Yes. Paste a link to one song and Timbrel finds a matching recording and adds it to your library, ready to split. If Timbrel can't find a match, upload the audio file instead.",
+  },
+  {
+    q: "Can I export stems to my DAW?",
+    a: "Yes. Export every stem from the mixer and drop them into any DAW or audio editor.",
+  },
+  {
+    q: "How does the monthly allowance work?",
+    a: "Up to 6 stems count as one song. 7 to 12 stems count as two. Either billing period includes hundreds of songs every month; the allowance resets each month and unused songs don't roll over.",
+  },
+  {
+    q: "Can I cancel?",
+    a: "Yes, anytime. Your plan stays active until the end of the period you've paid for.",
+  },
+  {
+    q: "Do I need to install anything?",
+    a: "No. Timbrel runs in your browser. Sign in and add a song.",
+  },
+];
+---
+
+<section id="faq" class="section wrap faq-section" aria-labelledby="faq-title">
+  <div class="faq-head" data-enter>
+    <p class="eyebrow">06 · FAQ</p>
+    <h2 id="faq-title">Before you split a song.</h2>
+    <p class="faq-more">Something else? <a href={`mailto:${SUPPORT_EMAIL}`}>Email us</a></p>
+  </div>
+  <div class="faq" data-enter style="--d:1">
+    {faqs.map((f, i) => (
+      <details class="faq-item" open={i === 0}>
+        <summary>
+          <span>{f.q}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+        </summary>
+        <p>{f.a}</p>
+      </details>
+    ))}
+  </div>
+</section>
+
+<style>
+  .faq-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 56px;
+    align-items: start;
+  }
+  .faq-head {
+    position: sticky;
+    top: 104px;
+  }
+  .faq-head h2 {
+    font-size: clamp(32px, 3.3vw, 44px);
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.06;
+  }
+  .faq-more {
+    margin-top: 16px;
+    color: var(--text-2);
+    font-size: 15px;
+  }
+  .faq-more a {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--off-40);
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--t-out) var(--ease-out);
+  }
+  .faq-more a:hover {
+    text-decoration-color: currentColor;
+    transition-duration: var(--t-in);
+  }
+  .faq {
+    border-top: 1px solid var(--off-10);
+  }
+  .faq-item {
+    border-bottom: 1px solid var(--off-10);
+  }
+  .faq-item summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 54px;
+    padding: 8px 0;
+    cursor: pointer;
+    list-style: none;
+    color: var(--text);
+    font-size: 16.5px;
+    font-weight: 550;
+    letter-spacing: -0.01em;
+  }
+  .faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+  .faq-item summary svg {
+    flex: none;
+    color: var(--text-3);
+    transition:
+      transform 150ms var(--ease-out),
+      color 150ms var(--ease-out);
+  }
+  .faq-item summary:hover svg {
+    color: var(--text);
+  }
+  /* The plus turns a quarter and a half into a cross. */
+  .faq-item[open] summary svg {
+    transform: rotate(45deg);
+    color: var(--text);
+    transition-duration: 250ms;
+  }
+  .faq-item p {
+    max-width: 620px;
+    padding: 0 40px 20px 0;
+    color: var(--text-2);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  @supports selector(::details-content) {
+    .faq-item::details-content {
+      block-size: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition:
+        block-size 150ms var(--ease-out),
+        opacity 150ms var(--ease-out),
+        content-visibility 150ms allow-discrete;
+    }
+    .faq-item[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+      transition-duration: 250ms;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .faq-item::details-content,
+    .faq-item summary svg {
+      transition: none !important;
+    }
+  }
+  @media (max-width: 899px) {
+    .faq-section {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+    .faq-head {
+      position: static;
+    }
+  }
+</style>

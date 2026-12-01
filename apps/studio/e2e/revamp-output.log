@@ -1,0 +1,62 @@
+
+[1m  transitions-agent[0m[2m 0.11.1  scanned 48 files[0m
+
+  Motion score  [32m[1m94 / 100[0m[0m[2m  (smooth)[0m
+  [32m███████████████████[0m[2m░[0m
+
+[1m  Components[0m[2m  22 recognized, 12 match the transitions.dev recipe[0m
+  [36m○[0m [1mDrag drop physics [0m [2msrc/assets/main.css:292   [0m hand-rolled, recipe available
+[2m      recipe: [0m[36mtransitions.dev/transitions/drag-drop-with-physics[0m[2m (Pro)[0m
+  [36m○[0m [1mModal             [0m [2msrc/assets/main.css:511   [0m open 250ms · close 150ms · scale 0.96
+[2m      recipe: [0m[36mtransitions.dev/transitions/modal-open-close[0m
+  [36m○[0m [1mCard resize       [0m [2msrc/assets/main.css:569   [0m open 300ms · no exit
+[2m      recipe: [0m[36mtransitions.dev/transitions/card-resize[0m
+  [36m○[0m [1mDropdown menu     [0m [2msrc/assets/main.css:685   [0m open 250ms · close 150ms · scale 0.97
+[2m      recipe: [0m[36mtransitions.dev/transitions/menu-dropdown[0m
+  [36m○[0m [1mTooltip           [0m [2msrc/assets/main.css:695   [0m open 150ms · close 50ms · scale 0.98
+[2m      recipe: [0m[36mtransitions.dev/transitions/tooltip-open-close[0m
+  [32m✓[0m [1mNumber pop-in     [0m [2msrc/assets/main.css:726   [0m matches the recipe
+  [36m○[0m [1mSkeleton loader and reveal[0m [2msrc/assets/main.css:1594  [0m hand-rolled, recipe available
+[2m      recipe: [0m[36mtransitions.dev/transitions/skeleton-loader-and-reveal[0m
+  [32m✓[0m [1mModal             [0m [2msrc/assets/recipes.css:11 [0m matches the recipe
+  [32m✓[0m [1mText states swap  [0m [2msrc/assets/recipes.css:48 [0m matches the recipe
+  [32m✓[0m [1mSuccess check     [0m [2msrc/assets/recipes.css:96 [0m matches the recipe
+  [32m✓[0m [1mPage side-by-side [0m [2msrc/assets/recipes.css:191[0m matches the recipe
+  [32m✓[0m [1mToggle            [0m [2msrc/assets/recipes.css:236[0m matches the recipe
+[2m    ... and 10 more[0m
+
+  [36m●[0m [1mLibrary recipe available (revamp)[0m[2m  (8)[0m
+[2m      src/assets/main.css:292[0m  Hand-rolled drag drop physics. The transitions.dev Drag drop physics recipe (Pro) fits: A drag
+                               that lifts and tilts with velocity, then settles into a drop zone.
+[2m      fix recipe: [0m[36mtransitions.dev/transitions/drag-drop-with-physics[0m
+[2m      src/assets/main.css:511[0m  Hand-rolled modal. The transitions.dev Modal open / close recipe: 250ms in, 150ms out, scale
+                               from 0.96, smooth ease-out.
+[2m      fix recipe: [0m[36mtransitions.dev/transitions/modal-open-close[0m
+[2m      src/assets/main.css:569[0m  Hand-rolled card resize. The transitions.dev Card resize recipe: 300ms in, smooth ease-out.
+[2m      fix recipe: [0m[36mtransitions.dev/transitions/card-resize[0m
+[2m      src/assets/main.css:685[0m  Hand-rolled dropdown menu. The transitions.dev Menu dropdown recipe: 250ms in, 150ms out, scale
+                               from 0.97, smooth ease-out, grows from its trigger.
+[2m      fix recipe: [0m[36mtransitions.dev/transitions/menu-dropdown[0m
+[2m      src/assets/main.css:695[0m  Hand-rolled tooltip. The transitions.dev Tooltip open/close recipe: 80ms intent delay, 150ms in,
+                               50ms out, scale from 0.98.
+[2m      fix recipe: [0m[36mtransitions.dev/transitions/tooltip-open-close[0m
+[2m      ... and 3 more[0m
+
+  [33m●[0m [1mMotion built wrong for the component (revamp)[0m[2m  (1)[0m
+[2m      src/components/ui/dialog.tsx:59[0m  Dropdown menu grows from its center, not from its trigger. The transitions.dev Menu dropdown
+                                       recipe: 250ms in, 150ms out, scale from 0.97, smooth ease-out, grows from its trigger.
+[2m      fix recipe: [0m[36mtransitions.dev/transitions/menu-dropdown[0m
+
+  [2m●[0m [1mOff the motion scale for its usage (polish)[0m[2m  (1)[0m
+[2m      src/components/ui/tooltip.tsx:40[0m  tooltip delay: 0ms -> 80ms (var(--duration-micro)). A short intent delay stops a passing cursor
+                                        from triggering it
+[2m      fix recipe: [0m[36mtransitions.dev/transitions/tooltip-open-close[0m
+
+  [2m●[0m [1mHardcoded durations (no motion tokens)[0m[2m  (1)[0m
+[2m      src/assets/recipes.css:326[0m  Literal duration in "transition: opacity 200ms ease, transform 0s linear,". Use a motion token
+                                  (var(--duration-fast) etc. from the transitions.dev scale) so the whole app moves consistently.
+[2m      fix recipe: [0m[36mtransitions.dev (Motion tokens tab)[0m
+
+[2mRequesting revamp fixes for 10 files...[0m
+[33mRevamp mode is a Business plan feature[0m (full recipe rewrites, Pro library).
+Your free plan includes polish mode. Upgrade at [1mtransitions.dev/pro.html[0m or run without --mode revamp.

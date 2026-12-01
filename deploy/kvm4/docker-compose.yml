@@ -1,0 +1,57 @@
+services:
+  timbrel-postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: timbrel
+      POSTGRES_DB: timbrel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/kvm4/.env}
+    volumes:
+      - timbrel-postgres-data:/var/lib/postgresql/data
+    networks:
+      - timbrel-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U timbrel -d timbrel"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  timbrel-api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "4100"
+      # Link import (Spotify links → public YouTube audio via yt-dlp). Off
+      # unless LINK_IMPORT=1 in .env. The cookie jar is mounted read-only below
+      # (an empty file means "no cookies"); the API copies it per run because
+      # yt-dlp rewrites it. LINK_IMPORT, YTDLP_PROXY, YTDLP_POT_URL,
+      # ODESLI_API_KEY and LINK_IMPORT_HOURLY_LIMIT come from .env.
+      YTDLP_COOKIES_FILE: /run/secrets/ytdlp-cookies.txt
+    volumes:
+      # The file must exist (empty is fine) or Docker creates a directory here:
+      #   install -d -m 700 -o 1000 /opt/timbrel/secrets
+      #   install -m 600 -o 1000 /dev/null /opt/timbrel/secrets/ytdlp-cookies.txt
+      - /opt/timbrel/secrets/ytdlp-cookies.txt:/run/secrets/ytdlp-cookies.txt:ro
+    tmpfs:
+      # Import scratch space (audio is capped at 100 MB, 2 imports at a time).
+      - /tmp:size=512m,mode=1777
+    ports:
+      - "127.0.0.1:4100:4100"
+    depends_on:
+      timbrel-postgres:
+        condition: service_healthy
+    networks:
+      - timbrel-internal
+      - timbrel-outbound
+
+volumes:
+  timbrel-postgres-data:
+
+networks:
+  timbrel-internal:
+    internal: true
+  timbrel-outbound:

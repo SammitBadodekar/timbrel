@@ -1,0 +1,375 @@
+---
+/**
+ * One plan, two billing periods, in the app paywall's structure
+ * (design/review/r11/06-paywall.png): two radio cards with Yearly chosen,
+ * the allowance note right under them, then the paid call to action, the
+ * one free-song link and the checklist. The radios are real inputs. The
+ * button carries the choice: its href follows the checked radio
+ * (app /?plan=…, which the app can read later; there is no checkout route
+ * until subscriptions are built) and its words morph in place, "Start " held
+ * still and the rest crossfading in a cell sized to the longer label.
+ * Prices are static: nothing counts up on scroll.
+ */
+import { APP_URL } from "../lib/site";
+
+const features = [
+  "Hundreds of songs every month",
+  "Up to 12 stems from 60 parts",
+  "Practice mixer: loop, tempo, pitch",
+  "Export every stem",
+  "Spotify links and uploads",
+  "Failed splits never count",
+];
+const check = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
+---
+
+<section id="pricing" class="section wrap" aria-labelledby="pricing-title">
+  <div class="section-head" data-enter>
+    <p class="eyebrow">05 · Pricing</p>
+    <h2 id="pricing-title">One plan. Pay yearly or monthly.</h2>
+    <p>Priced close to what the GPUs cost us.</p>
+  </div>
+
+  <div class="plan" data-enter style="--d:1">
+    <div class="plan-pick">
+      <div class="plan-head">
+        <p class="plan-name">Timbrel Pro</p>
+        <p class="plan-sub">Choose yearly or monthly billing</p>
+      </div>
+      <fieldset class="periods">
+        <legend class="sr-only">Billing period</legend>
+        <label class="period">
+          <input type="radio" name="period" value="yearly" id="period-yearly" checked />
+          <span class="radio" aria-hidden="true"></span>
+          <span class="period-text">
+            <span class="period-name">Yearly <span class="save">Save <span class="mono">58%</span></span></span>
+            <span class="period-sub">$2.08 a month, billed yearly</span>
+          </span>
+          <span class="period-price"><b>$24.99</b> / year</span>
+        </label>
+        <label class="period">
+          <input type="radio" name="period" value="monthly" id="period-monthly" />
+          <span class="radio" aria-hidden="true"></span>
+          <span class="period-text">
+            <span class="period-name">Monthly</span>
+            <span class="period-sub">Billed monthly</span>
+          </span>
+          <span class="period-price"><b>$4.99</b> / month</span>
+        </label>
+      </fieldset>
+      <p class="plan-rule">
+        Hundreds of songs each month with either billing period. Your allowance refills monthly; unused
+        songs don't roll over. Splits with <span class="nowrap">7–12</span> stems count as two songs.
+      </p>
+    </div>
+
+    <div class="plan-get">
+      <ul class="checks">
+        {features.map((f) => <li><Fragment set:html={check} />{f}</li>)}
+      </ul>
+      <div class="plan-act">
+        <a class="btn btn-primary btn-lg plan-cta" href={`${APP_URL}/?plan=yearly`} data-plan-cta aria-label="Start yearly · $24.99">
+          <span class="cta-label" aria-hidden="true"><span class="cta-start">Start </span><span class="cta-swap">
+              <span class="cta-opt cta-yearly">yearly · $24.99</span>
+              <span class="cta-opt cta-monthly">monthly · $4.99</span>
+            </span></span>
+        </a>
+        <a class="text-link plan-free" href={APP_URL}>Try one song free · no card required</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { APP_URL } from "../lib/site";
+  // The call to action carries the chosen period to the app, which can read it later.
+  const cta = document.querySelector<HTMLAnchorElement>("[data-plan-cta]");
+  const sync = () => {
+    const plan = document.querySelector<HTMLInputElement>('input[name="period"]:checked')?.value ?? "yearly";
+    if (!cta) return;
+    cta.href = `${APP_URL}/?plan=${plan}`;
+    cta.setAttribute("aria-label", plan === "yearly" ? "Start yearly · $24.99" : "Start monthly · $4.99");
+  };
+  document.querySelectorAll('input[name="period"]').forEach((r) => r.addEventListener("change", sync));
+  sync();
+</script>
+
+<style>
+  .plan {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: 24px;
+    background: #121211;
+    box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.08);
+  }
+  .plan-pick,
+  .plan-get {
+    display: flex;
+    flex-direction: column;
+    padding: 32px;
+  }
+  .plan-get {
+    background: #161615;
+    box-shadow: inset 1px 0 0 rgb(244 242 236 / 0.06);
+  }
+  .plan-head {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 18px;
+  }
+  .plan-name {
+    color: var(--text);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .plan-sub {
+    color: var(--text-2);
+    font-size: 14px;
+  }
+
+  /* Two radio cards; the chosen one wears the ring and the lighter surface. */
+  .periods {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .period {
+    position: relative;
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    min-height: 72px;
+    padding: 0 18px;
+    border-radius: 14px;
+    background: rgb(244 242 236 / 0.02);
+    box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.08);
+    cursor: pointer;
+    transition:
+      background var(--t-out) var(--ease-out),
+      box-shadow var(--t-out) var(--ease-out);
+  }
+  .period:hover {
+    background: rgb(244 242 236 / 0.04);
+  }
+  .period:has(input:checked) {
+    background: rgb(244 242 236 / 0.05);
+    box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.45);
+    transition-duration: var(--t-in);
+  }
+  .period:has(input:focus-visible) {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
+  }
+  .period input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .radio {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px rgb(244 242 236 / 0.35);
+    transition: box-shadow var(--t-out) var(--ease-out);
+  }
+  .radio::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text);
+    transform: scale(0);
+    transition: transform var(--t-out) var(--ease-out);
+  }
+  .period:has(input:checked) .radio {
+    box-shadow: inset 0 0 0 1.5px var(--text);
+  }
+  .period:has(input:checked) .radio::after {
+    transform: none;
+    transition-duration: var(--t-in);
+  }
+  .period-text {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .period-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  /* Quiet: a 1px ring at 18% on a 6% surface, the figure in mono. */
+  .save {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgb(244 242 236 / 0.06);
+    box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.18);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+  .save .mono {
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .period-sub {
+    color: var(--text-3);
+    font-size: 13px;
+  }
+  .period-price {
+    color: var(--text-3);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .period-price b {
+    color: var(--text);
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .period:not(:has(input:checked)) .period-price b {
+    color: var(--text-2);
+  }
+  /* The allowance note, immediately under the selector. */
+  .plan-rule {
+    margin-top: 14px;
+    color: var(--text-2);
+    font-size: 14.5px;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+
+  .checks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+    margin: 4px 0 28px;
+    padding: 0;
+    list-style: none;
+  }
+  .checks li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--text);
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+  .checks :global(svg) {
+    flex: none;
+    margin-top: 2px;
+    color: var(--text-2);
+  }
+  .plan-act {
+    display: grid;
+    gap: 6px;
+    margin-top: auto;
+  }
+  .plan-cta {
+    width: 100%;
+  }
+  /* "Start " holds still; the rest morphs in one cell as wide as the longer
+     label, so the button never jumps. */
+  .cta-label {
+    white-space: pre;
+  }
+  .cta-swap {
+    display: inline-grid;
+    vertical-align: top;
+    justify-items: start;
+  }
+  .cta-opt {
+    grid-area: 1 / 1;
+    white-space: nowrap;
+    transition:
+      opacity 150ms var(--ease-out),
+      filter 150ms var(--ease-out),
+      transform 150ms var(--ease-out);
+  }
+  .cta-monthly,
+  .plan:has(#period-monthly:checked) .cta-yearly {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(4px);
+  }
+  .plan:has(#period-monthly:checked) .cta-monthly {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition-duration: 250ms;
+  }
+  .plan:has(#period-yearly:checked) .cta-yearly {
+    transition-duration: 250ms;
+  }
+  .plan-free {
+    justify-self: center;
+    color: var(--text-2);
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+  .plan-free:hover {
+    color: var(--text);
+  }
+
+  @media (max-width: 899px) {
+    .plan {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    /* One column (tablet and phone): selector → note → paid CTA → free link → features. */
+    .plan-get {
+      display: flex;
+      flex-direction: column;
+    }
+    .plan-act {
+      order: 1;
+      margin-top: 0;
+    }
+    .checks {
+      order: 2;
+      margin: 24px 0 0;
+    }
+    .plan-get {
+      box-shadow: inset 0 1px 0 rgb(244 242 236 / 0.06);
+    }
+  }
+  @media (max-width: 639px) {
+    .plan-pick,
+    .plan-get {
+      padding: 20px;
+    }
+
+    .period {
+      grid-template-columns: 20px minmax(0, 1fr);
+      grid-template-areas: "radio text" "radio price";
+      gap: 4px 12px;
+      padding: 14px 16px;
+    }
+    .radio {
+      grid-area: radio;
+    }
+    .period-text {
+      grid-area: text;
+    }
+    .period-price {
+      grid-area: price;
+    }
+    .period-price b {
+      font-size: 20px;
+    }
+    .checks {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+  }
+</style>

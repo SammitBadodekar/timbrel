@@ -1,0 +1,326 @@
+---
+import LegalLayout from "../layouts/LegalLayout.astro";
+import V from "../components/legal/LegalValue.astro";
+
+const toc = [
+  { id: "who-we-are", label: "Who we are" },
+  { id: "what-we-collect", label: "What we collect" },
+  { id: "how-we-use", label: "How we use it" },
+  { id: "what-we-dont-do", label: "What we don’t do" },
+  { id: "processors", label: "Who we share it with" },
+  { id: "lookups", label: "Song lookups" },
+  { id: "transfers", label: "International transfers" },
+  { id: "retention", label: "How long we keep it" },
+  { id: "security", label: "Security" },
+  { id: "your-rights", label: "Your rights" },
+  { id: "california", label: "California residents" },
+  { id: "children", label: "Children" },
+  { id: "changes", label: "Changes to this policy" },
+  { id: "contact", label: "Contact and complaints" },
+] as const;
+---
+
+<LegalLayout
+  title="Privacy Policy"
+  description="What personal data Timbrel collects, why, who processes it, how long we keep it and your rights."
+  path="/privacy"
+  toc={toc}
+>
+  <ul slot="summary">
+    <li>We collect what we need to run Timbrel: your <strong>email and sign-in details</strong>, the <strong>songs you add</strong> and what we make from them, and <strong>billing records</strong>.</li>
+    <li><strong>No ads, no analytics trackers, no selling your data.</strong></li>
+    <li>Audio is stored with Cloudflare and separated on Modal’s cloud GPUs. Payments go through Dodo Payments; we never see your full card number.</li>
+    <li>Your songs stay until <strong>you delete them</strong>. You can ask us to delete your account at any time.</li>
+    <li>You can access, correct, export or delete your data, and object to some uses.</li>
+  </ul>
+
+  <section id="who-we-are">
+    <h2>Who we are</h2>
+    <p>
+      <V k="entity" />, of <V k="address" /> (“Timbrel”, “we”, “us”), runs the Timbrel website and web app and is the
+      controller of the personal data described here. You can reach us about privacy at <V k="contactEmail" />.
+    </p>
+    <p>
+      This policy covers timbrel.samz.in, app.timbrel.samz.in and the services behind them. It doesn’t cover third-party
+      sites or services we link to.
+    </p>
+  </section>
+
+  <section id="what-we-collect">
+    <h2>What we collect</h2>
+    <h3>Account data</h3>
+    <ul>
+      <li><strong>Email address and name.</strong> If you sign in with Google, we receive your name, email address, profile picture URL and Google account identifier, plus the sign-in tokens Google issues. If you sign in by email, we store your address and a hashed, short-lived sign-in code or link token.</li>
+      <li><strong>Session data.</strong> A session identifier, the IP address and the browser user agent used to sign in, and when the session expires.</li>
+    </ul>
+    <h3>Your content</h3>
+    <ul>
+      <li><strong>Audio you add</strong>: files you upload, and recordings we fetch when you paste a Spotify link, with details such as title, artist, file type, length and the link itself.</li>
+      <li><strong>What we make from it</strong>: separated stems, analysis (tempo, key, beats, chords and sections), lyrics we look up for the song, and your saved mixer settings.</li>
+    </ul>
+    <p>
+      Music isn’t usually personal data, but a recording can contain voices or other personal information. Please don’t
+      upload recordings of other people without the right to do so.
+    </p>
+    <h3>Billing and usage data</h3>
+    <ul>
+      <li><strong>Payment records</strong> from Dodo Payments: a payment or subscription identifier, your plan, the amount, currency and status. Dodo Payments collects your card details and billing address directly; we don’t receive your full card number.</li>
+      <li><strong>Usage records</strong>: how much of your allowance you’ve used and when, so we can apply your plan correctly.</li>
+    </ul>
+    <h3>Technical data</h3>
+    <p>
+      Like most online services, our servers and providers keep routine logs, such as IP addresses, request times, and
+      errors, to operate and secure the Service.
+    </p>
+    <h3>Messages</h3>
+    <p>If you email us, we keep the message and our reply.</p>
+  </section>
+
+  <section id="how-we-use">
+    <h2>How we use it</h2>
+    <p>
+      Under the GDPR and UK GDPR we must have a lawful basis for each use. Here is what we do, and why.
+    </p>
+    <table class="legal-table">
+      <thead>
+        <tr>
+          <th scope="col">Purpose</th>
+          <th scope="col">Data</th>
+          <th scope="col">Lawful basis</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Create your account and sign you in</th>
+          <td data-label="Data">Account and session data</td>
+          <td data-label="Basis">Contract</td>
+        </tr>
+        <tr>
+          <th scope="row">Separate, analyse and store your songs</th>
+          <td data-label="Data">Your content</td>
+          <td data-label="Basis">Contract</td>
+        </tr>
+        <tr>
+          <th scope="row">Take payments and apply your plan and allowance</th>
+          <td data-label="Data">Account, billing and usage data</td>
+          <td data-label="Basis">Contract</td>
+        </tr>
+        <tr>
+          <th scope="row">Keep the Service secure, prevent fraud and abuse, enforce limits</th>
+          <td data-label="Data">Session, usage and technical data</td>
+          <td data-label="Basis">Legitimate interests</td>
+        </tr>
+        <tr>
+          <th scope="row">Handle copyright notices and repeat infringers</th>
+          <td data-label="Data">Account data, your content, notices</td>
+          <td data-label="Basis">Legal obligation; legitimate interests</td>
+        </tr>
+        <tr>
+          <th scope="row">Send service emails, such as sign-in codes and plan or policy changes</th>
+          <td data-label="Data">Email address</td>
+          <td data-label="Basis">Contract; legitimate interests</td>
+        </tr>
+        <tr>
+          <th scope="row">Answer your messages</th>
+          <td data-label="Data">Messages and account data</td>
+          <td data-label="Basis">Legitimate interests</td>
+        </tr>
+        <tr>
+          <th scope="row">Keep tax and accounting records</th>
+          <td data-label="Data">Billing data</td>
+          <td data-label="Basis">Legal obligation</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Where we rely on legitimate interests, those interests are running a reliable and safe service and protecting
+      rights holders, and we’ve weighed them against your rights. You can object (see <a href="#your-rights">Your rights</a>).
+    </p>
+  </section>
+
+  <section id="what-we-dont-do">
+    <h2>What we don’t do</h2>
+    <ul>
+      <li>We don’t sell or rent your personal data, or share it for cross-context behavioural advertising.</li>
+      <li>We don’t show ads, and we don’t use analytics, advertising or social-media tracking cookies or scripts.</li>
+      <li>We don’t use your uploads or stems to train machine-learning models.</li>
+      <li>We don’t make decisions about you based solely on automated processing that have legal or similarly significant effects.</li>
+      <li>We don’t send marketing email without your consent.</li>
+    </ul>
+  </section>
+
+  <section id="processors">
+    <h2>Who we share it with</h2>
+    <p>
+      We use the providers below (“sub-processors”) to run the Service. They may only use your data to provide their
+      service to us, under contract.
+    </p>
+    <table class="legal-table">
+      <thead>
+        <tr>
+          <th scope="col">Provider</th>
+          <th scope="col">What they do</th>
+          <th scope="col">Data involved</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Hosting provider</th>
+          <td data-label="Role">Rented virtual private server that runs our API and database</td>
+          <td data-label="Data">All account, billing, usage and song data in our database; technical logs</td>
+        </tr>
+        <tr>
+          <th scope="row">Cloudflare</th>
+          <td data-label="Role">File storage (R2) for audio, stems and results; hosting and delivery of our website</td>
+          <td data-label="Data">Your content; technical data for website requests</td>
+        </tr>
+        <tr>
+          <th scope="row">Modal</th>
+          <td data-label="Role">Cloud GPUs that run separation and analysis</td>
+          <td data-label="Data">Your audio and the stems and analysis made from it, while each job runs; job logs</td>
+        </tr>
+        <tr>
+          <th scope="row">Resend</th>
+          <td data-label="Role">Sends sign-in emails</td>
+          <td data-label="Data">Email address, sign-in code and link</td>
+        </tr>
+        <tr>
+          <th scope="row">Dodo Payments</th>
+          <td data-label="Role">Merchant of record: checkout, payments, invoices and sales tax</td>
+          <td data-label="Data">Name, email, billing address, payment details, transaction records</td>
+        </tr>
+        <tr>
+          <th scope="row">Google</th>
+          <td data-label="Role">“Sign in with Google”, if you choose it</td>
+          <td data-label="Data">Name, email address, profile picture, account identifier</td>
+        </tr>
+        <tr>
+          <th scope="row">Odesli (song.link)</th>
+          <td data-label="Role">Matches a Spotify link to the same song on other platforms</td>
+          <td data-label="Data">The Spotify link you pasted (no account details)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Dodo Payments is the merchant of record for your purchase, so it also processes your payment data as a controller
+      under its own privacy policy. Google processes
+      your sign-in under <a href="https://policies.google.com/privacy" rel="noopener">its privacy policy</a>.
+    </p>
+    <p>
+      We may also disclose data if the law requires it, to respond to valid legal requests, to protect rights, safety or the
+      Service, or to a successor if Timbrel is reorganised, merged or sold. We’ll tell you about a change of ownership.
+    </p>
+  </section>
+
+  <section id="lookups">
+    <h2>Song lookups</h2>
+    <p>
+      To import a link and add lyrics, our servers make requests to public services. These requests come from our servers,
+      not your browser, and include only song details, never your name, email or IP address:
+    </p>
+    <ul>
+      <li><strong>Spotify</strong>: we read the public page for the song link you pasted to get its title, artist and length.</li>
+      <li><strong>YouTube</strong>: we search for and download a matching public recording, using the song’s title and artist.</li>
+      <li><strong>LRCLIB</strong>: we look up lyrics using the song’s title, artist and length.</li>
+    </ul>
+  </section>
+
+  <section id="transfers">
+    <h2>International transfers</h2>
+    <p>
+      Our providers operate in several countries, including the United States, so your data may be processed outside the
+      UK, the European Economic Area or the country where you live. Where the GDPR or UK GDPR applies, we rely on an
+      adequacy decision (such as the EU–US Data Privacy Framework, where the provider is certified) or on the European
+      Commission’s Standard Contractual Clauses and the UK Addendum, with additional safeguards where needed. Contact us
+      for a copy of the relevant safeguards.
+    </p>
+  </section>
+
+  <section id="retention">
+    <h2>How long we keep it</h2>
+    <ul>
+      <li><strong>Songs, stems and analysis</strong> stay in your library until you delete them. When you delete a song, we delete its audio and stems from our storage straight away. A small record of the song (such as its title and the related usage entry) stays in our database until your account is deleted, so your usage history stays correct.</li>
+      <li><strong>Copies at our processing provider</strong>: Modal may keep job inputs and logs for a limited period under its own retention policy.</li>
+      <li><strong>Account data</strong> is kept while your account is open. If you ask us to delete your account, we delete your account data and remaining content within 30 days.</li>
+      <li><strong>Sign-in codes and links</strong> expire after 5 minutes. Sessions expire after a period of inactivity or when you sign out.</li>
+      <li><strong>Billing records</strong> are kept for as long as tax and accounting law requires, which can be several years, even after you close your account.</li>
+      <li><strong>Copyright notices</strong> and related account records are kept as long as needed to handle the notice and apply our repeat-infringer policy.</li>
+      <li><strong>Logs and backups</strong> are kept for a limited time and then deleted or overwritten in the normal course.</li>
+    </ul>
+  </section>
+
+  <section id="security">
+    <h2>Security</h2>
+    <p>
+      We use encryption in transit (HTTPS), store sign-in codes and link tokens only in hashed form, keep files in private
+      storage reached through short-lived signed links, and limit who can access production systems. No service is
+      perfectly secure; if a breach affects your personal data, we’ll notify you and the authorities as the law requires.
+    </p>
+  </section>
+
+  <section id="your-rights">
+    <h2>Your rights</h2>
+    <p>
+      Depending on where you live, including in the UK and the EEA, you have the right to:
+    </p>
+    <ul>
+      <li><strong>access</strong> your personal data and get a copy;</li>
+      <li><strong>correct</strong> data that is wrong or incomplete;</li>
+      <li><strong>delete</strong> your data (“right to be forgotten”);</li>
+      <li><strong>restrict</strong> how we use it;</li>
+      <li><strong>port</strong> data you gave us, in a machine-readable format;</li>
+      <li><strong>object</strong> to uses based on legitimate interests; and</li>
+      <li><strong>withdraw consent</strong> at any time, where we rely on consent.</li>
+    </ul>
+    <p>
+      You can delete songs yourself in the app. For anything else, email <V k="contactEmail" /> from your account’s address.
+      We may need to confirm your identity, and we’ll reply within one month (extendable where the law allows). These
+      rights have legal limits, for example we may keep billing records we must keep by law.
+    </p>
+  </section>
+
+  <section id="california">
+    <h2>California residents</h2>
+    <p>
+      If the California Consumer Privacy Act (as amended by the CPRA) applies to you, this section adds to the rest of the
+      policy.
+    </p>
+    <ul>
+      <li><strong>Categories we collect</strong>: identifiers (name, email, IP address, account identifiers); commercial information (plan and payment records); internet or network activity (session and log data); audio information (recordings you add); and inferences we don’t draw. Sources, purposes and recipients are described above.</li>
+      <li><strong>No sale or sharing.</strong> We don’t sell personal information or share it for cross-context behavioural advertising, and haven’t in the past 12 months. We don’t knowingly sell or share data of consumers under 16.</li>
+      <li><strong>Sensitive information.</strong> We don’t use or disclose sensitive personal information for purposes that would give you a right to limit it.</li>
+      <li><strong>Your rights.</strong> You can ask to know, access, correct and delete your personal information. You can use an authorised agent. We won’t discriminate against you for using these rights.</li>
+      <li><strong>Retention</strong> is described in <a href="#retention">How long we keep it</a>.</li>
+    </ul>
+    <p>To make a request, email <V k="contactEmail" />.</p>
+  </section>
+
+  <section id="children">
+    <h2>Children</h2>
+    <p>
+      Timbrel is not for children under 13, or under 16 where local law sets a higher age for consenting to online
+      services (for example in some EU countries). We don’t knowingly collect personal data from children below these ages.
+      If you believe a child has given us personal data, contact us and we’ll delete it.
+    </p>
+  </section>
+
+  <section id="changes">
+    <h2>Changes to this policy</h2>
+    <p>
+      We’ll update this policy when our practices or providers change. The “last updated” date at the top shows the
+      current version. For material changes, we’ll notify you by email or in the app before they take effect.
+    </p>
+  </section>
+
+  <section id="contact">
+    <h2>Contact and complaints</h2>
+    <p>
+      Questions or requests: <V k="contactEmail" />, or by post to <V k="entity" />, <V k="address" />.
+    </p>
+    <p>
+      If you’re unhappy with how we handle your data, please tell us first. You can also complain to a data protection
+      authority: in the UK, the Information Commissioner’s Office (<a href="https://ico.org.uk" rel="noopener">ico.org.uk</a>);
+      in the EEA, the authority in the country where you live or work.
+    </p>
+  </section>
+</LegalLayout>

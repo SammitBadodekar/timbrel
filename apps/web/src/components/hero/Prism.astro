@@ -1,0 +1,321 @@
+---
+/**
+ * Hero artwork: one white waveform beam enters an equilateral prism and leaves
+ * as six stem-coloured waveform rays that bend with rounded elbows into
+ * lanes. Drawn at build time; motion is CSS only. On load the beam travels
+ * into the glass (~400ms), then the rays fan out one after another (60ms
+ * apart) and their names arrive. After that a soft band of light flows along
+ * the beam and out through the rays, and the bars pulse together at the
+ * song's 92 bpm. Both pause while the hero is off screen; reduced motion
+ * shows the still.
+ *
+ * Each lane ends in its stem's own envelope and fades to nothing over its
+ * last stretch; the stem's name (HTML, Inter Tight) sits 12px after the fade,
+ * at the lane's height. The phone gets the same drawing, smaller: the rays
+ * keep their elbows and bend into six short labelled lanes.
+ */
+import { COMPACT, STEM_LABEL, WIDE, buildPrism } from "./prismGeometry";
+
+const drawings = [
+  { key: "pw", cls: "prism-wide", d: buildPrism(WIDE), glow: 230 },
+  { key: "pc", cls: "prism-compact", d: buildPrism(COMPACT), glow: 110 },
+];
+const stem = (s: string) => `var(--stem-${s})`;
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
+
+// Build-time guard: neighbouring rays never closer than 14 (wide) / 6 (phone) units.
+for (const { d, key } of drawings) {
+  const min = key === "pw" ? 14 : 6;
+  if (d.clearance < min) throw new Error(`Prism rays (${key}) are ${d.clearance.toFixed(1)} apart (minimum ${min}).`);
+}
+---
+
+<div class="prism" data-prism>
+  {drawings.map(({ key, cls, d, glow }) => {
+    const { w, h, fade, stroke } = d.cfg;
+    return (
+      <div class={`prism-row ${cls}`}>
+        <div class="prism-art" style={`--ar:${w} / ${h};--flow-to:${w + 220}px`}>
+          <svg
+            viewBox={`0 0 ${w} ${h}`}
+            role="img"
+            aria-label="A white waveform enters a prism and leaves as six coloured waveforms: vocals, guitar, piano, drums, bass and synth."
+          >
+            <defs>
+              <radialGradient id={`${key}-glow`} cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0" stop-color="#F4F2EC" stop-opacity="0.07"></stop>
+                <stop offset="1" stop-color="#F4F2EC" stop-opacity="0"></stop>
+              </radialGradient>
+              <linearGradient id={`${key}-fill`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#262624"></stop>
+                <stop offset="1" stop-color="#161615"></stop>
+              </linearGradient>
+              <linearGradient id={`${key}-band`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#fff" stop-opacity="0"></stop>
+                <stop offset="0.5" stop-color="#fff" stop-opacity="1"></stop>
+                <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+              </linearGradient>
+              {/* The lanes fade to nothing over their last `fade` units. */}
+              <linearGradient id={`${key}-fade`} gradientUnits="userSpaceOnUse" x1={w - fade} y1="0" x2={w} y2="0">
+                <stop offset="0" stop-color="#fff"></stop>
+                <stop offset="1" stop-color="#000"></stop>
+              </linearGradient>
+              <mask id={`${key}-tail`} maskUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
+                <rect x="0" y="0" width={w} height={h} fill={`url(#${key}-fade)`}></rect>
+              </mask>
+              <mask id={`${key}-flow`} maskUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
+                <rect class="flow-band" x={-w * 0.32} y="0" width={w * 0.32} height={h} fill={`url(#${key}-band)`}></rect>
+              </mask>
+              <mask id={`${key}-beam`} maskUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
+                <rect class="reveal reveal--beam" x="0" y="0" width={d.beamEndX} height={h} fill="#fff"></rect>
+              </mask>
+              {d.rays.map((ray, i) => (
+                <mask id={`${key}-ray-${i}`} maskUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
+                  <rect class="reveal reveal--ray" style={`--i:${i}`} x={ray.exit.x - 6} y="0" width={w - ray.exit.x + 6} height={h} fill="#fff"></rect>
+                </mask>
+              ))}
+              <clipPath id={`${key}-clip`}><path d={d.prism}></path></clipPath>
+            </defs>
+
+            <circle class="glow" cx={d.centroid.x} cy={d.centroid.y} r={glow} fill={`url(#${key}-glow)`}></circle>
+
+            <!-- The original mix -->
+            <g mask={`url(#${key}-beam)`}>
+              <path class="beam" d={d.beam} stroke="#F4F2EC" stroke-width={stroke} stroke-linecap="round"></path>
+            </g>
+
+            <path d={d.prism} fill={`url(#${key}-fill)`} fill-opacity="0.94"></path>
+            <g clip-path={`url(#${key}-clip)`}>
+              {d.rays.map((ray, i) => (
+                <path class="inner" style={`--i:${i}`} d={ray.inner} fill={stem(ray.stem)} fill-opacity="0.5"></path>
+              ))}
+            </g>
+            <path class="glass" d={d.prism} fill="none" stroke="#F4F2EC" stroke-opacity="0.85" stroke-width={stroke * 0.8} stroke-linejoin="round"></path>
+
+            <g mask={`url(#${key}-tail)`}>
+              <!-- One ray per stem -->
+              <g class="rays">
+                {d.rays.map((ray, i) => (
+                  <g mask={`url(#${key}-ray-${i})`}>
+                    <path d={ray.bars} stroke={stem(ray.stem)} stroke-width={stroke} stroke-linecap="round"></path>
+                  </g>
+                ))}
+              </g>
+              <!-- A band of light travelling through: the beam flows in, the rays flow out -->
+              <g class="flow" mask={`url(#${key}-flow)`} aria-hidden="true">
+                <path d={d.beam} stroke="#F4F2EC" stroke-width={stroke} stroke-linecap="round"></path>
+                {d.rays.map((ray) => (
+                  <path d={ray.bars} stroke={stem(ray.stem)} stroke-width={stroke} stroke-linecap="round"></path>
+                ))}
+              </g>
+            </g>
+          </svg>
+          {key === "pw" && (
+            <span class="beam-label" style={`left:${pct(d.beamStart.x, w)};top:${pct(d.beamStart.y + 30, h)}`} aria-hidden="true">
+              Original mix
+            </span>
+          )}
+        </div>
+        <ol class="prism-names" aria-hidden="true">
+          {d.rays.map((ray, i) => (
+            <li style={`--i:${i};top:${pct(ray.laneY, h)}`}>
+              <i style={`background:${stem(ray.stem)}`}></i>{STEM_LABEL[ray.stem]}
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  })}
+</div>
+
+<script>
+  // Pause the flow and the pulse while the hero is off screen.
+  const el = document.querySelector<HTMLElement>("[data-prism]");
+  if (el && "IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      el.toggleAttribute("data-offscreen", !entry!.isIntersecting);
+    }).observe(el);
+  }
+</script>
+
+<style>
+  .prism {
+    position: relative;
+    width: 100%;
+  }
+  .prism svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* The art, with the stem names in their own column at lane height,
+     12px after the lanes fade out. */
+  .prism-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+  .prism-art {
+    position: relative;
+    aspect-ratio: var(--ar);
+  }
+  .prism-names {
+    position: relative;
+    width: 72px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .prism-names li {
+    position: absolute;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    translate: 0 -50%;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .prism-names i {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .beam-label {
+    position: absolute;
+    translate: 0 -50%;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* Phone: the same drawing at 22px lanes, labelled in a 56px column. */
+  .prism-compact {
+    display: none;
+  }
+  .prism-compact .prism-names {
+    width: 56px;
+  }
+  .prism-compact .prism-names li {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .prism-compact .prism-names i {
+    width: 6px;
+    height: 6px;
+  }
+  @media (max-width: 639px) {
+    .prism-wide {
+      display: none;
+    }
+    .prism-compact {
+      display: grid;
+    }
+  }
+
+  /* Base brightness; the travelling band lifts it to full. */
+  .beam {
+    stroke-opacity: 0.6;
+  }
+  .rays {
+    opacity: 0.86;
+  }
+
+  /* Load: the beam travels into the glass, then the rays fan out, 60ms apart. */
+  .reveal {
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal--beam {
+      animation: prism-grow 420ms cubic-bezier(0.45, 0, 0.1, 1) 120ms both;
+    }
+    .reveal--ray {
+      animation: prism-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: calc(500ms + var(--i) * 60ms);
+    }
+    .inner {
+      animation: prism-fade 300ms ease-out both;
+      animation-delay: calc(440ms + var(--i) * 60ms);
+    }
+    .prism-names li {
+      animation: prism-name 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: calc(760ms + var(--i) * 60ms);
+    }
+    .beam-label {
+      animation: prism-fade 500ms ease-out 200ms both;
+    }
+    .flow-band {
+      animation: prism-flow 4200ms linear 1500ms infinite;
+    }
+    .rays {
+      animation: prism-pulse 652ms cubic-bezier(0.22, 1, 0.36, 1) 1700ms infinite;
+    }
+  }
+  .flow {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flow {
+      display: none;
+    }
+  }
+
+  @keyframes prism-grow {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes prism-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes prism-name {
+    from {
+      opacity: 0;
+      filter: blur(3px);
+      transform: translateX(-6px);
+    }
+    to {
+      opacity: 1;
+      filter: none;
+      transform: none;
+    }
+  }
+  @keyframes prism-flow {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(var(--flow-to));
+    }
+  }
+  /* One beat at 92 bpm: a lift on the downbeat that eases back. */
+  @keyframes prism-pulse {
+    0% {
+      opacity: 0.98;
+    }
+    35% {
+      opacity: 0.87;
+    }
+    100% {
+      opacity: 0.84;
+    }
+  }
+
+  .prism[data-offscreen] .flow-band,
+  .prism[data-offscreen] .rays {
+    animation-play-state: paused;
+  }
+</style>

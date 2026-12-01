@@ -1,0 +1,1049 @@
+/*
+ * Sign-in / check email (design/review/r7/01, 01b, 01c). Scoped under
+ * .auth-page. Colour rule: chrome is off-white on near-black; the only hues
+ * are the stem colours on the prism rays and pill dots.
+ */
+.auth-page {
+  --auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --auth-outline: #6b675f;
+  --auth-disabled-text: #8e887e;
+  /* Explicit stacks: the @theme font tokens in tokens.css are not emitted as
+     CSS variables (that file is imported as plain CSS), so don't rely on them. */
+  --auth-sans: "Inter Tight Variable", "Inter Tight", "Inter", system-ui, sans-serif;
+  --auth-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+  --auth-serif: "Instrument Serif", Georgia, serif;
+  font-family: var(--auth-sans);
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 130px 64px 92px;
+  background: var(--tb-bg);
+  color: var(--tb-text);
+  overflow: hidden;
+}
+
+.auth-page .tb-mono {
+  font-family: var(--auth-mono);
+  font-variant-numeric: tabular-nums;
+}
+.auth-page .tb-display {
+  font-family: var(--auth-serif);
+  font-style: italic;
+  font-weight: 400;
+}
+.auth-page button,
+.auth-page input {
+  font-family: inherit;
+}
+
+/* ── Left column ─────────────────────────────────────────────────────── */
+.auth-logo {
+  position: absolute;
+  top: 52px;
+  left: 64px;
+  line-height: 0;
+}
+.auth-col {
+  position: relative;
+  z-index: 1;
+  width: 460px;
+  flex: none;
+}
+.auth-title {
+  margin: 0;
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  color: var(--tb-text);
+}
+.auth-title .tb-display {
+  display: block;
+  margin: 0 0 0 -3px;
+  font-size: 76px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.auth-lede {
+  margin: 32px 0 0;
+  max-width: 412px;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+  color: #a3a19a;
+}
+.auth-form {
+  margin-top: 24px;
+}
+.auth-heading {
+  margin: 0;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--tb-text);
+}
+/* 01b: "Check your email" is the step's heading, 24 px semibold (A5). */
+.auth-heading[data-step="code"] {
+  font-size: 24px;
+  line-height: 30px;
+}
+.auth-block-inner.t-text-swap {
+  display: block;
+}
+.auth-note {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--tb-text-2);
+}
+
+/* Buttons: one solid primary (Google); the email action is secondary. */
+.auth-btn {
+  display: flex;
+  width: 100%;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.auth-btn.is-primary {
+  background: var(--tb-text);
+  color: var(--tb-bg);
+}
+.auth-btn.is-primary:hover {
+  background: #ffffff;
+}
+.auth-btn.is-secondary {
+  background: rgb(237 234 227 / 0.06);
+  border-color: var(--tb-off-20);
+  color: var(--tb-text);
+}
+.auth-btn.is-secondary:hover:not(:disabled) {
+  background: var(--tb-off-10);
+}
+.auth-btn:disabled {
+  background: rgb(237 234 227 / 0.06);
+  border-color: #2e2c29;
+  color: var(--tb-text-3);
+}
+.auth-btn:focus-visible,
+.auth-link:focus-visible,
+.prism-pill:focus-visible,
+.prism-play:focus-visible,
+.auth-legal a:focus-visible {
+  outline: 2px solid #eae7df;
+  outline-offset: 2px;
+}
+.auth-google {
+  margin-top: 12px;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 23px;
+  margin: 12px 0;
+  font-size: 12px;
+  line-height: 15px;
+  color: rgb(244 242 236 / 0.6);
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: rgb(244 242 236 / 0.1);
+}
+.auth-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 500;
+  color: rgb(244 242 236 / 0.7);
+}
+.auth-help {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: #aaa49c;
+}
+.auth-input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 15px;
+  border-radius: 12px;
+  border: 1px solid #3a3935;
+  background: #171715;
+  color: var(--tb-text);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.auth-input::placeholder {
+  color: var(--tb-text-3);
+}
+.auth-page .auth-input:focus-visible {
+  outline: none;
+}
+.auth-input:focus {
+  border-color: var(--tb-text);
+  box-shadow: 0 0 0 1px var(--tb-text);
+}
+.auth-send {
+  margin-top: 16px;
+}
+.auth-send svg {
+  transition: transform 150ms var(--auth-ease);
+}
+.auth-send:hover:not(:disabled) svg {
+  transform: translateX(2px);
+}
+.auth-send-error {
+  min-height: 0;
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--tb-text);
+}
+.auth-send-error:empty {
+  display: none;
+}
+.auth-legal {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--tb-text-2);
+}
+.auth-legal a,
+.auth-link {
+  color: var(--tb-text);
+  text-decoration: underline;
+  text-decoration-color: var(--tb-off-40);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.auth-legal a:hover,
+.auth-link:hover:not(:disabled) {
+  text-decoration-color: var(--tb-text);
+}
+.auth-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  border-radius: 3px;
+}
+.auth-demo {
+  position: fixed;
+  left: 64px;
+  bottom: 20px;
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--tb-text-3);
+}
+
+/* ── Check email ─────────────────────────────────────────────────────── */
+.auth-sent {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 19px;
+  color: rgb(244 242 236 / 0.7);
+}
+.auth-sent strong {
+  font-weight: 600;
+  color: var(--tb-text);
+}
+.auth-sent .auth-link {
+  display: inline;
+  font-weight: 500;
+  text-decoration-color: rgb(244 242 236 / 0.5);
+}
+.auth-code-label {
+  margin: 22px 0 14px;
+  color: rgb(244 242 236 / 0.85);
+}
+
+.code-group {
+  position: relative;
+  width: 460px;
+  max-width: 100%;
+}
+/* T2: error shake, 4 px, 80/60/60 ms. */
+.code-group.is-shaking {
+  animation: auth-shake 200ms linear;
+}
+@keyframes auth-shake {
+  0% {
+    transform: translateX(0);
+  }
+  40% {
+    transform: translateX(-4px);
+  }
+  70% {
+    transform: translateX(4px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+/* 01c: the 2 px group ring is the only focus cue once every digit is selected;
+   the error adds a 4 px halo outside it. */
+.code-group::after,
+.code-group::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.code-group::after {
+  inset: -4px;
+  border-radius: 14px;
+  border: 2px solid #eae7df;
+}
+.code-group::before {
+  inset: -8px;
+  border-radius: 18px;
+  border: 4px solid rgb(255 255 255 / 0.08);
+}
+.code-group.is-all::after,
+.code-group.is-invalid.is-focused::after {
+  opacity: 1;
+}
+.code-group.is-invalid::before {
+  opacity: 1;
+}
+.code-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  outline: none;
+  cursor: text;
+}
+.auth-page .code-input:focus,
+.auth-page .code-input:focus-visible {
+  outline: none;
+}
+.code-input::selection {
+  background: transparent;
+  color: transparent;
+}
+.code-cells {
+  display: flex;
+  gap: 8px;
+}
+.code-cell-wrap {
+  display: contents;
+}
+.code-split {
+  position: relative;
+  width: 10px;
+  flex: none;
+}
+.code-split::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 10px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: rgb(244 242 236 / 0.25);
+}
+.code-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  height: 56px;
+  border-radius: 10px;
+  border: 1px solid #3a3935;
+  background: #1e1d1a;
+  font-family: var(--auth-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 22px;
+  color: var(--tb-text);
+  transition: box-shadow 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+.code-group.is-focused .code-cell.is-caret {
+  border-color: #eae7df;
+  box-shadow: inset 0 0 0 1px #eae7df;
+}
+.code-group.is-busy .code-cell.is-caret,
+.code-group.is-invalid .code-cell.is-caret {
+  box-shadow: none;
+  border-color: #3a3935;
+}
+/* Whole-cell selection: the interior fills (inset 3, radius 6), no glyph-tight slugs. */
+.code-cell.is-selected {
+  border-color: rgb(255 255 255 / 0.04);
+}
+.code-cell.is-selected::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  border-radius: 6px;
+  background: #3a3834;
+}
+.code-cell {
+  isolation: isolate;
+}
+.code-caret {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 24px;
+  margin: -12px 0 0 -1px;
+  border-radius: 1px;
+  background: var(--tb-text);
+  animation: auth-caret 1s steps(1) infinite;
+}
+@keyframes auth-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Status row: 12 px below the ring (16 below the cells); empty → no space. */
+.code-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--tb-text);
+}
+.code-status[data-status="idle"] {
+  margin-top: 0;
+}
+.code-status-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.code-status-attempts {
+  flex: none;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: #b9b4aa;
+}
+.code-status[data-status="checking"] {
+  color: var(--tb-text-2);
+}
+.status-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  overflow: visible;
+}
+.status-arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 26 40;
+  transform-origin: 8px 8px;
+  animation: auth-spin 800ms linear infinite;
+  transition: opacity 250ms var(--auth-ease), transform 250ms var(--auth-ease);
+}
+.status-check {
+  fill: none;
+  stroke: var(--tb-text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 10;
+  stroke-dashoffset: 10;
+  transition: stroke-dashoffset 250ms var(--auth-ease) 60ms;
+}
+.status-icon[data-accepted="true"] .status-arc {
+  opacity: 0;
+  animation: none;
+  transform: scale(0.6);
+}
+.status-icon[data-accepted="true"] .status-check {
+  stroke-dashoffset: 0;
+}
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* shimmer-text: a soft highlight sweeps across "Checking code…". */
+.status-shimmer {
+  background: linear-gradient(
+      100deg,
+      var(--tb-text-2) 35%,
+      var(--tb-text) 50%,
+      var(--tb-text-2) 65%
+    )
+    0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: auth-shimmer 1.6s linear infinite;
+}
+@keyframes auth-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+/* Stable 32 px row, 12 px under the cells (16 under the status row). */
+.auth-resend {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.code-status:not([data-status="idle"]) + .auth-resend {
+  margin-top: 16px;
+}
+.auth-resend-wait {
+  color: var(--tb-text-2);
+}
+.auth-resend-time {
+  font-variant-numeric: tabular-nums;
+}
+.auth-footnote {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--tb-text-3);
+}
+
+/* ── Page exit: slide 8 px into the Library ─────────────────────────── */
+.auth-logo,
+.auth-col,
+.auth-hero {
+  transition:
+    transform 250ms var(--auth-ease),
+    opacity 250ms var(--auth-ease),
+    filter 250ms var(--auth-ease);
+}
+.auth-page.is-leaving .auth-logo,
+.auth-page.is-leaving .auth-col,
+.auth-page.is-leaving .auth-hero {
+  transform: translateX(-8px);
+  opacity: 0;
+  filter: blur(3px);
+}
+
+/* ── Prism hero (board 01, Pen UWFDn) ─────────────────────────────────
+ * 790×480 stage, right-aligned to the 64 px margin, its top at board y 240. */
+.auth-hero {
+  position: absolute;
+  top: max(24px, calc(50% - 210px));
+  right: 64px;
+  left: 500px;
+  height: min(480px, calc(100% - 48px));
+}
+.prism-frame {
+  position: absolute;
+  inset: 0;
+}
+.prism-stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform-origin: top right;
+}
+/* The drawing (beam, prism, rays, lanes) at stage units; scaled inline below board size. */
+.prism-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 790px;
+  height: 480px;
+  transform-origin: 0 0;
+}
+.prism-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+}
+.prism-ray,
+.prism-inner {
+  transition: opacity 250ms var(--auth-ease);
+}
+.prism-stage .prism-inner {
+  opacity: 0.4;
+}
+/* Soloing: the soloed ray stays full, the rest drop to 35% (A2). */
+.prism-stage[data-solo] .prism-ray {
+  opacity: 0.35;
+}
+.prism-stage[data-solo] .prism-inner {
+  opacity: 0.19;
+}
+.prism-stage[data-solo="vocals"] [data-stem="vocals"],
+.prism-stage[data-solo="guitar"] [data-stem="guitar"],
+.prism-stage[data-solo="piano"] [data-stem="piano"],
+.prism-stage[data-solo="drums"] [data-stem="drums"],
+.prism-stage[data-solo="synth"] [data-stem="synth"],
+.prism-stage[data-solo="bass"] [data-stem="bass"] {
+  opacity: 1;
+}
+.prism-stage[data-solo] .prism-inner[data-stem] {
+  opacity: 0.19;
+}
+.prism-stage[data-solo="vocals"] .prism-inner[data-stem="vocals"],
+.prism-stage[data-solo="guitar"] .prism-inner[data-stem="guitar"],
+.prism-stage[data-solo="piano"] .prism-inner[data-stem="piano"],
+.prism-stage[data-solo="drums"] .prism-inner[data-stem="drums"],
+.prism-stage[data-solo="synth"] .prism-inner[data-stem="synth"],
+.prism-stage[data-solo="bass"] .prism-inner[data-stem="bass"] {
+  opacity: 0.55;
+}
+.prism-playhead {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.is-live > .prism-playhead {
+  opacity: 1;
+}
+.prism-playhead line {
+  stroke: var(--tb-text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.prism-playhead-track {
+  transform: translateX(calc(var(--demo-p, 0) * var(--lane-len)));
+}
+
+/* Demo header: title · solo state · play/pause · timecode (A1). */
+.prism-head {
+  position: absolute;
+  right: 0;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.prism-head-title {
+  color: var(--tb-text-2);
+}
+.prism-head-rule {
+  width: 1px;
+  height: 16px;
+  margin: 0 16px;
+  background: rgb(255 255 255 / 0.12);
+}
+.prism-head-state {
+  color: #d8d4cc;
+}
+.prism-play {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: 12px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.03);
+  color: var(--tb-text);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.prism-play:hover {
+  background: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.24);
+}
+.prism-time {
+  min-width: 70px;
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--tb-text-3);
+}
+
+/* The pill column spans the stage; only the pills take pointer events, so the
+   header's play/pause above them stays clickable. */
+.prism-preview {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.prism-preview > * {
+  pointer-events: auto;
+}
+/* `top` is the lane centre (inline); height lives here so touch layouts can grow it. */
+.prism-pill {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 32px;
+  margin-top: -16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #62605a;
+  background: rgb(255 255 255 / 0.008);
+  color: #b8b3a9;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.prism-pill:hover {
+  background: rgb(255 255 255 / 0.04);
+  border-color: var(--tb-text-3);
+}
+/* Selected (soloed): a persistent outline, not a pause glyph. */
+.prism-pill[data-selected] {
+  border-color: var(--tb-text);
+  background: rgb(244 242 236 / 0.1);
+  color: var(--tb-text);
+  box-shadow: inset 0 0 0 1px var(--tb-text);
+}
+.prism-pill-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 999px;
+}
+.prism-pill-label {
+  flex: 1;
+  text-align: left;
+  font-size: 14px;
+  line-height: 16px;
+  font-weight: 500;
+}
+/* Tap-to-solo hint: a 12 px play glyph on hover/focus of an unselected pill. */
+.prism-pill-glyph {
+  flex: none;
+}
+.prism-pill .prism-pill-glyph {
+  color: var(--tb-text-3);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.prism-pill:not([data-selected]):hover .prism-pill-glyph,
+.prism-pill:not([data-selected]):focus-visible .prism-pill-glyph {
+  opacity: 1;
+}
+.prism-pill-rail {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--tb-off-10);
+  overflow: hidden;
+}
+.prism-pill-rail > span {
+  position: absolute;
+  inset: 0;
+  background: var(--tb-off-70);
+  transform-origin: left center;
+  transform: scaleX(var(--demo-p, 0));
+}
+
+/* Entrance, once per session: input draws 600 ms, rays stagger 40 ms. */
+.prism-stage.is-intro .beam-clip-rect,
+.prism-strip.is-intro .beam-clip-rect {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: prism-draw 600ms var(--auth-ease) both;
+}
+.prism-stage.is-intro .prism-ray,
+.prism-stage.is-intro .prism-inner,
+.prism-strip.is-intro .prism-ray,
+.prism-strip.is-intro .prism-inner {
+  animation: prism-ray-in 400ms var(--auth-ease) backwards;
+  animation-delay: calc(560ms + var(--i) * 40ms);
+}
+@keyframes prism-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+/* No `to` frame: each ray settles on its own resting opacity (35% when dimmed). */
+@keyframes prism-ray-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+/* ── Phone strip hero ────────────────────────────────────────────────── */
+.prism-strip-frame {
+  position: relative;
+  width: 100%;
+}
+.prism-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+}
+.prism-strip.is-playing:not([data-source="mix"]) .prism-ray:not(.is-live),
+.prism-strip.is-playing:not([data-source="mix"]) .prism-beam {
+  opacity: 0.6;
+}
+.strip-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--tb-off-20);
+  background: var(--tb-panel);
+  color: var(--tb-text);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.strip-pill.is-live {
+  border-color: var(--tb-off-70);
+  background: var(--tb-card);
+}
+.strip-pill-now {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.strip-pill .prism-pill-rail {
+  left: 16px;
+  right: 16px;
+}
+.strip-dot {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.strip-pill:focus-visible,
+.strip-dot:focus-visible {
+  outline: 2px solid var(--tb-text);
+  outline-offset: 2px;
+}
+.strip-dot:focus-visible {
+  outline-offset: -9px;
+}
+/* The live dot's ring is its playhead: same fraction as the pill rail. */
+.strip-ring-track,
+.strip-ring {
+  fill: none;
+  stroke-width: 1.5;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.strip-ring-track {
+  stroke: var(--tb-off-20);
+}
+.strip-ring {
+  stroke: var(--tb-text);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--demo-p, 0));
+  transform: rotate(-90deg);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.is-live > .strip-ring,
+.is-live > .strip-ring-track {
+  opacity: 1;
+}
+
+/* ── Responsive (DESIGN-SPEC "Responsive pass" A) ──────────────────────
+ * Layout comes from `data-layout` (set from the same media queries in
+ * useMediaQuery.ts): phone < 600, stacked 600–1023, split ≥ 1024. Desktop
+ * ≥ 1280 is the board and is untouched.
+ */
+
+/* Touch layouts: every control ≥ 44 px; inline text links get a larger hit area. */
+@media (max-width: 1279.98px) {
+  .prism-pill {
+    height: 44px;
+    margin-top: -22px;
+  }
+  .prism-play {
+    width: 44px;
+    height: 44px;
+  }
+  .auth-link,
+  .auth-legal a {
+    position: relative;
+  }
+  .auth-link::after,
+  .auth-legal a::after {
+    content: "";
+    position: absolute;
+    inset: -12px -4px;
+  }
+  .auth-legal a::after {
+    inset: -15px -6px;
+  }
+  .auth-demo {
+    position: static;
+    margin-top: 28px;
+  }
+}
+
+/* Split, scaled down: tablet landscape / small laptop. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .auth-page {
+    padding: 112px 40px 56px;
+  }
+  .auth-logo {
+    top: 40px;
+    left: 40px;
+  }
+  .auth-col {
+    width: 360px;
+  }
+  .auth-lede {
+    margin-top: 24px;
+  }
+  .auth-hero {
+    left: 428px;
+    right: 32px;
+  }
+}
+
+/* Stacked: tablet portrait. Form on top, the full hero below it. */
+.auth-page[data-layout="stacked"] {
+  flex-direction: column;
+  align-items: center;
+  padding: 128px 40px 72px;
+}
+.auth-page[data-layout="stacked"] .auth-logo {
+  top: 40px;
+  left: 40px;
+}
+.auth-page[data-layout="stacked"] .auth-col {
+  width: 100%;
+  max-width: 480px;
+}
+.auth-page[data-layout="stacked"] .auth-lede {
+  max-width: none;
+}
+.auth-page[data-layout="stacked"] .auth-hero {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-width: 876px;
+  height: auto;
+  margin-top: 72px;
+}
+.prism-frame.is-width {
+  position: relative;
+  inset: auto;
+}
+
+/* Phone: compact strip above the form, 16 px gutters, safe areas respected. */
+.auth-page[data-layout="phone"] {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: calc(20px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.auth-page[data-layout="phone"] .auth-logo {
+  position: static;
+}
+.auth-page[data-layout="phone"] .auth-hero {
+  position: relative;
+  inset: auto;
+  height: auto;
+  margin-top: 20px;
+}
+.auth-page[data-layout="phone"] .auth-col {
+  width: 100%;
+  margin-top: 24px;
+}
+/* Large type steps down ~20 % on phone. */
+.auth-page[data-layout="phone"] .auth-title {
+  font-size: 52px;
+}
+.auth-page[data-layout="phone"] .auth-title .tb-display {
+  margin-top: 4px;
+  font-size: 60px;
+}
+.auth-page[data-layout="phone"] .auth-lede {
+  margin-top: 18px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.auth-page[data-layout="phone"] .auth-form {
+  margin-top: 26px;
+}
+.auth-page[data-layout="phone"] .auth-legal {
+  margin-top: 24px;
+}
+.auth-page[data-layout="phone"] .code-cells {
+  gap: 6px;
+}
+.auth-page[data-layout="phone"] .code-cell {
+  height: 52px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-page *,
+  .auth-page *::before,
+  .auth-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .status-arc {
+    stroke-dasharray: none;
+  }
+}
+.code-group.is-busy .code-caret {
+  display: none;
+}

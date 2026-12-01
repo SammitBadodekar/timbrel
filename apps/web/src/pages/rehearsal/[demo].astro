@@ -1,0 +1,42 @@
+---
+/**
+ * Dev-only rehearsal routes for filming one stageshow demo at a time
+ * (tools/stageshow/film.mjs). In a production build getStaticPaths returns
+ * nothing, so these pages never ship. The scene plays at once, at any width;
+ * filmed with reduced motion it shows its poster (public/demos/*.webp).
+ */
+import "@fontsource-variable/inter-tight";
+import "@fontsource/geist-mono/400.css";
+import "@fontsource/geist-mono/500.css";
+import "../../styles/global.css";
+import SplitScene from "../../demos/SplitScene";
+import PracticeScene from "../../demos/PracticeScene";
+import LinkScene from "../../demos/LinkScene";
+
+export function getStaticPaths() {
+  if (!import.meta.env.DEV) return [];
+  return ["split", "practice", "link"].map((demo) => ({ params: { demo } }));
+}
+const { demo } = Astro.params;
+const play = true;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Rehearsal: {demo}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <main class="wrap" style="padding-block: 48px">
+      <div id={`demo-${demo}`} style="max-width: 800px; margin-inline: auto">
+        {demo === "split" && <SplitScene client:only="react" play={play} />}
+        {demo === "practice" && <PracticeScene client:only="react" play={play} />}
+        {demo === "link" && <LinkScene client:only="react" play={play} />}
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,660 @@
+/* Demo 3, Spotify link. Everything scoped under .lk. */
+/* About 70% of the stage, centred on the header and the import row, running
+   off the bottom. Every song card in it is whole. */
+.lk .lk-win {
+  left: 108px;
+  top: 28px;
+  width: 584px;
+  height: 520px;
+}
+.lk .ss-stage[data-layout="compact"] .lk-win {
+  left: 12px;
+  top: 12px;
+  width: 334px;
+  height: 520px;
+}
+.lk .lk-body {
+  position: relative;
+  padding: 18px 24px 0;
+  background: var(--ss-surface);
+}
+.lk .ss-stage[data-layout="compact"] .lk-body {
+  min-height: 100%;
+  padding: 14px 12px 0;
+}
+
+/* ── Header ───────────────────────────────────────────────────────────── */
+.lk .lk-head {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 44px;
+  margin-bottom: 12px;
+}
+.lk .ss-stage[data-layout="compact"] .lk-head {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  height: auto;
+  margin-bottom: 12px;
+}
+.lk .lk-title {
+  color: var(--ss-text-strong);
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.lk .lk-count {
+  margin-left: 6px;
+  color: var(--ss-text-faint);
+  font-size: 13px;
+  font-weight: 450;
+  letter-spacing: 0;
+}
+/* The count in one fixed 2ch cell: 24 fades out as 25 fades in, in place. */
+.lk .lk-count-cell {
+  display: inline-grid;
+  width: 2ch;
+  margin-right: 1px;
+}
+.lk .lk-count-cell > span {
+  grid-area: 1 / 1;
+  transition: opacity 200ms ease;
+}
+.lk .lk-count-cell > span:last-child {
+  opacity: 0;
+}
+.lk .lk-count[data-next] .lk-count-cell > span:first-child {
+  opacity: 0;
+}
+.lk .lk-count[data-next] .lk-count-cell > span:last-child {
+  opacity: 1;
+  transition: opacity 200ms ease;
+}
+.lk .lk-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.lk .ss-stage[data-layout="compact"] .lk-actions {
+  margin-left: 0;
+}
+.lk .ss-stage[data-layout="compact"] .lk-actions {
+  justify-content: space-between;
+}
+.lk .lk-paste[data-open] {
+  background: rgb(244 242 236 / 0.12);
+}
+
+/* ── The paste tray ───────────────────────────────────────────────────── */
+/* Wide enough to cover the two cards under it whole, never a sliver. */
+.lk .lk-tray {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  width: 362px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #1f1f1d;
+  box-shadow:
+    0 0 0 1px rgb(244 242 236 / 0.12),
+    0 24px 48px -12px rgb(0 0 0 / 0.8);
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  transform-origin: 78% 0;
+  will-change: transform;
+  pointer-events: none;
+  transition:
+    opacity 150ms ease,
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lk .lk-tray[data-open] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Sent: it closes toward the row that's about to open below-left of it. */
+.lk .lk-tray[data-sent] {
+  transform-origin: 0 100%;
+  transform: translate(-48px, 18px) scale(0.92);
+}
+/* Phone: the tray sits in the flow and pushes the songs down. */
+.lk .ss-stage[data-layout="compact"] .lk-tray {
+  position: relative;
+  top: auto;
+  right: auto;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 12px;
+  opacity: 1;
+  transform: none;
+  box-shadow: 0 0 0 1px rgb(244 242 236 / 0.12);
+}
+.lk .lk-tray-fold,
+.lk .lk-tray-fold > .ss-collapse__inner {
+  min-width: 0;
+}
+.lk .lk-tray-fold.ss-collapse,
+.lk .lk-tray-fold.ss-collapse[data-open] {
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease-in;
+}
+/* Phone: the new row's content comes in as the tray hands over its space. */
+.lk .ss-stage[data-layout="compact"] .lk-collapse.ss-collapse[data-open] {
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease-out;
+}
+.lk .ss-stage[data-layout="compact"] .lk-collapse.ss-collapse[data-open] > .ss-collapse__inner > .ss-collapse__glide {
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lk .lk-tray-label {
+  margin-bottom: 8px;
+  color: var(--ss-text);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.lk .lk-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 40px;
+  padding: 0 6px 0 12px;
+  border-radius: 10px;
+  background: #121211;
+  box-shadow:
+    inset 0 0 0 1px rgb(244 242 236 / 0.22),
+    0 0 0 3px rgb(244 242 236 / 0.06);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lk .lk-field {
+  position: relative;
+}
+.lk .lk-field > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+/* Until the link is in, the field's right end belongs to the Paste link button. */
+.lk .lk-field:has(.lk-pastebtn):not([data-filled]) > :first-child {
+  padding-right: 96px;
+}
+.lk .lk-placeholder {
+  color: var(--ss-icon-faint);
+}
+.lk .lk-link {
+  color: var(--ss-text-strong);
+}
+.lk .lk-pastebtn {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 86px;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: rgb(244 242 236 / 0.1);
+  color: var(--ss-text-strong);
+  font-size: 12.5px;
+  font-weight: 550;
+  transition: background 150ms ease;
+}
+.lk .lk-pastebtn[data-pressed] {
+  background: rgb(244 242 236 / 0.2);
+}
+.lk .lk-field[data-filled] .lk-pastebtn {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+/* The foot sits 8px under the field; ⌘V shows there, never in a corner. */
+.lk .lk-tray-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--ss-text-faint);
+  font-size: 12px;
+}
+
+/* ── The imported song ────────────────────────────────────────────────── */
+.lk .lk-collapse.ss-collapse[data-open] {
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 250ms ease 100ms;
+}
+.lk .lk-collapse > * > * {
+  padding-bottom: 12px;
+}
+.lk .ss-stage[data-layout="compact"] .lk-collapse > * > * {
+  padding-bottom: 10px;
+}
+.lk .lk-rowcard {
+  border-radius: 14px;
+  background: var(--ss-raised);
+  box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.1);
+}
+.lk .lk-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+}
+.lk .ss-stage[data-layout="compact"] .lk-row {
+  gap: 12px;
+  padding: 12px 12px 0;
+}
+.lk .lk-cover {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #0e0e0d;
+}
+.lk .ss-stage[data-layout="compact"] .lk-cover {
+  width: 44px;
+  height: 44px;
+}
+.lk .lk-cover > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: opacity 400ms ease;
+}
+.lk .lk-cover-skel {
+  background: linear-gradient(100deg, #1a1a18 30%, #262624 50%, #1a1a18 70%) 0 0 / 300% 100%;
+  animation: lk-skel 1300ms linear infinite;
+}
+@keyframes lk-skel {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+.lk .lk-cover-art {
+  opacity: 0;
+}
+.lk .lk-cover[data-ready] .lk-cover-skel {
+  opacity: 0;
+}
+.lk .lk-cover[data-ready] .lk-cover-art {
+  opacity: 1;
+}
+.lk .lk-row-text {
+  flex: 1;
+  min-width: 0;
+}
+.lk .lk-lines {
+  display: grid;
+  gap: 6px;
+}
+.lk .lk-skel-lines {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 16px;
+}
+.lk .lk-row-title {
+  color: var(--ss-text-strong);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.lk .lk-row-title span {
+  margin-left: 6px;
+  color: var(--ss-text);
+  font-weight: 450;
+}
+.lk .ss-stage[data-layout="compact"] .lk-row-title {
+  font-size: 15px;
+}
+.lk .ss-stage[data-layout="compact"] .lk-row-title span {
+  display: block;
+  margin: 1px 0 0;
+  font-size: 13.5px;
+}
+.lk .lk-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 16px;
+  color: var(--ss-text);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.lk .lk-matched,
+.lk .lk-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.lk .lk-matched svg {
+  color: var(--ss-icon);
+}
+.lk .lk-ready {
+  color: var(--ss-text-strong);
+}
+.lk .lk-sep {
+  color: var(--ss-text-faint);
+}
+.lk .ss-stage[data-layout="compact"] .lk-row-meta {
+  gap: 5px;
+  font-size: 12px;
+}
+.lk .ss-stage[data-layout="compact"] .lk-sep {
+  display: inline;
+}
+.lk .lk-choose {
+  opacity: 0;
+  transition:
+    opacity 150ms ease,
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lk .lk-choose[data-ready] {
+  opacity: 1;
+  transition:
+    opacity 250ms ease 150ms,
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 250ms ease,
+    box-shadow 250ms ease,
+    color 250ms ease;
+}
+.lk .lk-choose-row {
+  padding: 10px 12px 12px;
+}
+.lk .lk-choose-row {
+  position: relative;
+}
+/* While the match resolves, the button's place is a skeleton of its own shape. */
+.lk .lk-choose-skel {
+  position: absolute;
+  inset: 10px 12px 12px;
+  border-radius: 10px;
+  background: linear-gradient(100deg, #1f1f1d 30%, #2a2a27 50%, #1f1f1d 70%) 0 0 / 300% 100%;
+  animation: lk-skel 1300ms linear infinite;
+  transition: opacity 250ms ease;
+}
+.lk .lk-choose-row[data-ready] .lk-choose-skel {
+  opacity: 0;
+}
+.lk .lk-choose-row .lk-choose {
+  width: 100%;
+}
+
+/* Pressed: Choose stems holds a quiet pressed state and its chevron turns up. */
+/* The label never passes through the background's grey: its colour steps
+   over halfway through the 150ms fill change. */
+.lk .ss-button.lk-choose[data-ready][data-expanded] {
+  transition:
+    opacity 250ms ease 150ms,
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 150ms ease-out,
+    box-shadow 150ms ease-out,
+    color 0s linear 70ms;
+}
+.lk .ss-button.lk-choose[data-expanded],
+.lk .ss-button.lk-choose[data-expanded][data-hover] {
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  color: var(--ss-text-strong);
+}
+/* The chevron: two strokes on a square, rotated to point down, then up. */
+.lk .lk-chev {
+  display: block;
+  width: 6.5px;
+  height: 6.5px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  border-radius: 0 0 1px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lk .lk-choose[data-expanded] .lk-chev {
+  transform: translateY(1.5px) rotate(225deg);
+  transition-duration: 250ms;
+}
+.lk .lk-keys {
+  display: inline-flex;
+}
+
+/* The stem picker grows from the row (280ms); its content arrives whole
+   as the space finishes opening. */
+.lk .lk-picker-fold.ss-collapse[data-open] {
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease-out 190ms;
+}
+.lk .lk-picker-fold.ss-collapse[data-open] > .ss-collapse__inner > .ss-collapse__glide {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lk .lk-picker {
+  padding: 0 14px 12px;
+}
+.lk .ss-stage[data-layout="compact"] .lk-picker {
+  padding: 0 12px 12px;
+}
+.lk .lk-picker-ask {
+  padding-top: 10px;
+  border-top: 1px solid var(--ss-line);
+  color: var(--ss-text-strong);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.lk .lk-picks {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.lk .lk-pick-row {
+  display: flex;
+  gap: 6px;
+}
+.lk .lk-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hue) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 70%, transparent);
+  color: var(--ss-text-strong);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.lk .lk-pick i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hue);
+}
+.lk .lk-picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  color: var(--ss-text);
+  font-size: 13px;
+}
+.lk .lk-picker-foot b {
+  color: var(--ss-text-strong);
+  font-weight: 500;
+}
+
+/* ── The rest of the library: one row of whole songs ───────────────────── */
+.lk .lk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.lk .ss-stage[data-layout="compact"] .lk-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+/* The cards and the strip trade places on one card-resize clock. */
+.lk .lk-lib.ss-collapse,
+.lk .lk-recent-fold.ss-collapse {
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease-out;
+}
+.lk .lk-lib.ss-collapse:not([data-open]) {
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 90ms ease-out;
+}
+.lk .lk-recent-fold.ss-collapse[data-open] {
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease-out 40ms;
+}
+.lk .lk-recent {
+  will-change: transform;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: rgb(244 242 236 / 0.025);
+  box-shadow: inset 0 0 0 1px var(--ss-line-faint);
+  white-space: nowrap;
+}
+.lk .lk-recent-label {
+  color: var(--ss-text-faint);
+  font-size: 12px;
+  font-weight: 500;
+}
+.lk .lk-recent-titles {
+  display: flex;
+  gap: 14px;
+  color: var(--ss-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+.lk .ss-stage[data-layout="compact"] .lk-recent {
+  gap: 12px;
+  padding: 0 12px;
+}
+.lk .ss-stage[data-layout="compact"] .lk-recent-titles {
+  gap: 12px;
+}
+.lk .lk-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--ss-raised);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+}
+/* The song's cover, inset in its card like the app's library tile. */
+.lk .lk-card-cover {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  height: 52px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #161615;
+}
+/* Phone cards stay at 88px tall, so the push never cuts one. */
+.lk .ss-stage[data-layout="compact"] .lk-card {
+  gap: 4px;
+}
+.lk .ss-stage[data-layout="compact"] .lk-card-cover {
+  height: 26px;
+  padding: 6px;
+}
+.lk .lk-card-text {
+  display: grid;
+  gap: 2px;
+}
+.lk .lk-card-title {
+  color: var(--ss-text-strong);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.lk .lk-card-meta {
+  color: var(--ss-text);
+  font-size: 12.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.lk .lk-card-data {
+  margin-top: 6px;
+  color: var(--ss-text-faint);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+/* The pasted link comes in once the Paste link button has gone. */
+.lk .lk-field[data-filled] .lk-link {
+  animation: lk-in 220ms ease-out 120ms both;
+}
+@keyframes lk-in {
+  from {
+    opacity: 0;
+  }
+}
+.lk .lk-field[data-filled] .lk-pastebtn {
+  transition-duration: 100ms;
+}
+.lk .ss-stage[data-layout="compact"] .lk-card-title {
+  font-size: 13px;
+  line-height: 16px;
+}
+.lk .ss-stage[data-layout="compact"] .lk-card-meta {
+  font-size: 12px;
+  line-height: 15px;
+}
+.lk .ss-stage[data-layout="compact"] .lk-pick-row {
+  gap: 5px;
+}
+.lk .ss-stage[data-layout="compact"] .lk-pick {
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+/* The library section is the app's own surface: the cards are its layout. */
+.lk .ss-stage[data-layout="compact"] .lk-grid {
+  background: var(--ss-surface);
+}
+.lk .lk-recent-fold.ss-collapse:not([data-open]) {
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 70ms ease-out;
+}
+/* ⌘V sits 8px under the field, at the top of the foot row. */
+.lk .lk-tray-foot > .ss-states {
+  align-self: flex-start;
+}

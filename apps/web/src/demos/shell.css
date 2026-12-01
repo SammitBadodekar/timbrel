@@ -1,0 +1,106 @@
+/* The host around each landing demo: the stage, then its control. */
+.tb-demo-stage {
+  transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tb-demo-stage[data-hidden] {
+  opacity: 0;
+  transition-duration: 150ms;
+}
+
+/* Server placeholder: the poster still, at the stage's own aspect. */
+.tb-placeholder {
+  width: 100%;
+  aspect-ratio: var(--ratio);
+  overflow: hidden;
+  border-radius: 20px;
+  background: #0e0e0d;
+  box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.07);
+}
+.tb-placeholder img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (max-width: 631px) {
+  .tb-placeholder {
+    aspect-ratio: var(--ratio-compact);
+  }
+}
+
+/* The control strip: 44px at the top of every preview, one ghost pill. */
+.tb-demo-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  margin-bottom: 8px;
+}
+.tb-demo-controls[data-reduced] .tb-demo-btn {
+  visibility: hidden;
+}
+.tb-demo-btn,
+.tb-demo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--text, #f4f2ec);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tb-demo-btn {
+  background: rgb(244 242 236 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.1);
+}
+.tb-demo-btn:hover {
+  background: rgb(244 242 236 / 0.1);
+  transition-duration: 250ms;
+}
+/* A tap lights the pill where it was pressed, for 150ms. */
+.tb-demo-btn[data-flash] {
+  background: rgb(244 242 236 / 0.18);
+  box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.24);
+  transition-duration: 0ms;
+}
+.tb-demo-btn:disabled {
+  cursor: default;
+}
+.tb-demo-btn:focus-visible,
+.tb-demo-link:focus-visible {
+  outline: 2px solid var(--text, #f4f2ec);
+  outline-offset: 2px;
+}
+.tb-demo-link {
+  color: var(--text-2, #a9a59c);
+  background: transparent;
+}
+.tb-demo-link:hover {
+  color: var(--text, #f4f2ec);
+  background: rgb(244 242 236 / 0.06);
+  transition-duration: 250ms;
+}
+.tb-demo-link svg {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tb-demo-link:hover svg {
+  transform: translateX(2px);
+}
+@media (max-width: 631px) {
+  .tb-demo-btn,
+  .tb-demo-link {
+    height: 40px;
+    font-size: 14.5px;
+  }
+}

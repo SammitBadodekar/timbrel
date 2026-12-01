@@ -1,0 +1,321 @@
+---
+import LegalLayout from "../layouts/LegalLayout.astro";
+import V from "../components/legal/LegalValue.astro";
+import { APP_URL } from "../lib/site";
+
+const toc = [
+  { id: "agreement", label: "About these terms" },
+  { id: "service", label: "The service" },
+  { id: "accounts", label: "Your account" },
+  { id: "plans", label: "Plans and allowance" },
+  { id: "billing", label: "Billing and payment" },
+  { id: "your-content", label: "Your content" },
+  { id: "link-import", label: "Importing from a link" },
+  { id: "acceptable-use", label: "Acceptable use" },
+  { id: "our-property", label: "Our software and brand" },
+  { id: "third-parties", label: "Third-party services" },
+  { id: "changes-to-service", label: "Changes to the service" },
+  { id: "termination", label: "Suspension and termination" },
+  { id: "disclaimers", label: "Disclaimers" },
+  { id: "liability", label: "Limitation of liability" },
+  { id: "indemnity", label: "Indemnity" },
+  { id: "law", label: "Governing law" },
+  { id: "changes", label: "Changes to these terms" },
+  { id: "general", label: "General" },
+  { id: "contact", label: "Contact" },
+] as const;
+---
+
+<LegalLayout
+  title="Terms of Service"
+  description="The terms for using Timbrel, the web app that splits songs into stems for practice and study."
+  path="/terms"
+  toc={toc}
+>
+  <ul slot="summary">
+    <li>Timbrel splits songs you have the <strong>rights to use</strong> into stems for practice, study and similar lawful use.</li>
+    <li><strong>Your music stays yours.</strong> We only use it to run the service for you.</li>
+    <li>The free tier covers <strong>one song</strong>. The paid plan gives you a <strong>monthly allowance</strong> that resets each month and doesn’t roll over.</li>
+    <li>Billed monthly or yearly through Dodo Payments. <strong>Cancel anytime</strong>; your plan stays active until the end of the period.</li>
+    <li>Don’t share separated stems of other people’s music without permission, and don’t abuse the service.</li>
+    <li>The service is provided as is, and our liability is limited as far as the law allows.</li>
+  </ul>
+
+  <section id="agreement">
+    <h2>About these terms</h2>
+    <p>
+      These Terms of Service (“Terms”) are an agreement between you and <V k="entity" /> (“Timbrel”, “we”, “us”),
+      of <V k="address" />. They cover your use of the Timbrel website at timbrel.samz.in, the web app at
+      <a href={APP_URL}>app.timbrel.samz.in</a>, and the services behind them (together, the “Service”).
+    </p>
+    <p>
+      By creating an account or using the Service, you agree to these Terms, our
+      <a href="/acceptable-use">Acceptable Use and Copyright Policy</a>, and you acknowledge our
+      <a href="/privacy">Privacy Policy</a> and <a href="/cookies">Cookie Policy</a>. If you don’t agree, don’t use the Service.
+    </p>
+    <p>
+      If you use the Service for an organisation, you confirm you can bind that organisation to these Terms, and “you” includes it.
+    </p>
+  </section>
+
+  <section id="service">
+    <h2>The service</h2>
+    <p>
+      Timbrel uses machine-learning models to separate a recording into individual parts, or “stems”, such as vocals,
+      drums, bass or guitar. It can also analyse a song’s tempo, key, chords and structure, and look up lyrics, so you can
+      practise and study it.
+    </p>
+    <p>
+      You can add a song by uploading an audio file, or by pasting a Spotify song link (see
+      <a href="#link-import">Importing from a link</a>). Uploads are limited in length and file size; the current limits are shown in the app.
+    </p>
+    <p>
+      Separation is automated and imperfect. Stems can contain bleed from other instruments, artefacts or gaps, and analysis
+      results such as chords and key are estimates. Results vary from song to song.
+    </p>
+  </section>
+
+  <section id="accounts">
+    <h2>Your account</h2>
+    <p>
+      You sign in with your Google account, or with a one-time code or link we email you. You must give an email address you
+      control and keep access to it secure. You’re responsible for activity under your account; tell us promptly at
+      <V k="contactEmail" /> if you think someone else has accessed it.
+    </p>
+    <p>
+      You must be at least 13 years old to use the Service, or older where your country requires it (for example, 16 in some
+      EU countries). If you’re under 18, or under the age of majority where you live, you may only use the Service, and
+      buy a plan, with the permission of a parent or guardian who agrees to these Terms.
+    </p>
+    <p>One person, one account. Don’t create accounts to get around limits, including the free tier.</p>
+  </section>
+
+  <section id="plans">
+    <h2>Plans and allowance</h2>
+    <h3>Free tier</h3>
+    <p>A free account lets you separate one song, so you can try the Service before you subscribe.</p>
+    <h3>Paid plan</h3>
+    <p>
+      There is one paid plan, billed either monthly or yearly. Both billing periods include the same monthly allowance of
+      songs. The current price and allowance are shown on our website and in the app at the time you subscribe.
+    </p>
+    <ul>
+      <li><strong>Monthly reset.</strong> Your allowance resets every month, including on yearly billing. Unused allowance doesn’t roll over to the next month.</li>
+      <li><strong>Larger splits.</strong> Separating a song into 7 to 12 stems counts as two songs. Up to 6 stems counts as one.</li>
+      <li><strong>Failed splits.</strong> A separation that fails, or that you cancel by deleting the song before it finishes, doesn’t count against your allowance.</li>
+      <li><strong>Fair limits.</strong> To keep the Service reliable we may apply reasonable technical limits, such as how many links you can import per hour.</li>
+    </ul>
+  </section>
+
+  <section id="billing">
+    <h2>Billing and payment</h2>
+    <p>
+      Payments are processed by Dodo Payments, which acts as the merchant of record and reseller for Timbrel subscriptions.
+      When you subscribe, you buy from Dodo Payments under its own terms, and it handles payment, invoicing and applicable
+      sales taxes such as VAT. We don’t receive or store your full card details.
+    </p>
+    <p>
+      Subscriptions renew automatically at the end of each billing period, monthly or yearly as you chose, and the
+      then-current fee is charged to your payment method unless you cancel before the renewal date. You can cancel at any
+      time from your account, or by contacting us.
+    </p>
+    <p>
+      All fees are due in advance and are final and non-cancellable once charged, except as required by applicable law.
+      Cancellation takes effect at the end of the then-current billing period, and access to the paid plan continues until
+      that time. No pro-rated credit is provided for any partial billing period, unused allowance or downgrade, except as
+      required by applicable law.
+    </p>
+    <p>
+      We may change the plan’s price or allowance. We’ll give you reasonable advance notice by email or in the app, and a
+      price change will apply from your next billing period after the notice. If you don’t agree, you can cancel before the
+      change takes effect.
+    </p>
+    <p>
+      If a payment fails, we may pause paid features until it succeeds. Prices are shown in US dollars unless stated
+      otherwise; taxes may be added at checkout.
+    </p>
+  </section>
+
+  <section id="your-content">
+    <h2>Your content</h2>
+    <p>
+      “Your content” means the audio you upload or import, the links you paste, and everything the Service produces from
+      them for you, such as stems, analysis and your mixer settings.
+    </p>
+    <h3>You keep ownership</h3>
+    <p>
+      We don’t claim ownership of your content. You give us a worldwide, non-exclusive, royalty-free licence to store, copy,
+      process and transmit your content only as needed to run the Service for you, including sending it to the providers
+      listed in our <a href="/privacy#processors">Privacy Policy</a>. This licence ends when your content is deleted, except
+      for copies we must keep by law or that remain for a short time in backups.
+    </p>
+    <h3>You need the rights</h3>
+    <p>By adding a song, you confirm that:</p>
+    <ul>
+      <li>you own the recording, or have the rights or permission needed to have it copied and processed this way; and</li>
+      <li>you’ll use the results only for personal practice, study, or another use that is lawful where you live.</li>
+    </ul>
+    <p>
+      You must not publish, distribute, sell or otherwise share stems or other output made from copyrighted works without
+      permission from the rights holders. Using the Service does not give you any rights in the underlying music. See our
+      <a href="/acceptable-use">Acceptable Use and Copyright Policy</a>.
+    </p>
+    <h3>Keeping and deleting</h3>
+    <p>
+      Your songs, stems and analysis stay in your library until you delete them. You can delete a song at any time, which
+      removes its audio and stems from our storage. You can ask us to delete your account at <V k="contactEmail" />. Keep your
+      own copies of anything important: we aren’t a backup service.
+    </p>
+  </section>
+
+  <section id="link-import">
+    <h2>Importing from a link</h2>
+    <p>
+      When you paste a Spotify song link, Timbrel reads the song’s public details, uses the song.link (Odesli) service to
+      find matching recordings, and downloads a matching publicly available recording from YouTube on our servers. That
+      recording is then treated as if you had uploaded it.
+    </p>
+    <p>
+      A link import is your instruction to fetch that recording on your behalf, and the rights requirements in
+      <a href="#your-content">Your content</a> apply in full. The match may be a different version or performance than the
+      one you linked. Link import depends on third-party services, may fail or be unavailable, and we may limit, change or
+      withdraw it at any time.
+    </p>
+    <p>Timbrel isn’t affiliated with, or endorsed by, Spotify, YouTube or Odesli.</p>
+  </section>
+
+  <section id="acceptable-use">
+    <h2>Acceptable use</h2>
+    <p>
+      You must follow our <a href="/acceptable-use">Acceptable Use and Copyright Policy</a>. In short: don’t break the law,
+      don’t infringe others’ rights, don’t try to break, overload, reverse-engineer or resell the Service, and don’t get
+      around its limits or security.
+    </p>
+  </section>
+
+  <section id="our-property">
+    <h2>Our software and brand</h2>
+    <p>
+      The Service, including its software, design, models we operate and the Timbrel name and logo, belongs to us or our
+      licensors. We give you a personal, non-exclusive, non-transferable, revocable right to use the Service under these
+      Terms. Nothing else is licensed to you.
+    </p>
+    <p>
+      If you send us feedback or suggestions, we may use them without obligation to you.
+    </p>
+  </section>
+
+  <section id="third-parties">
+    <h2>Third-party services</h2>
+    <p>
+      The Service relies on, and may link to, services run by others, such as Google sign-in, Dodo Payments, Spotify,
+      YouTube and song.link. Their own terms and privacy policies apply to your use of them, and we aren’t responsible for
+      them.
+    </p>
+  </section>
+
+  <section id="changes-to-service">
+    <h2>Changes to the service</h2>
+    <p>
+      We’re improving Timbrel all the time, so features, models, supported stems and limits will change. Some features may
+      be marked beta or experimental and may be less reliable. We aim for the Service to be available, but we don’t
+      guarantee it will be uninterrupted or error-free, and we may pause it for maintenance.
+    </p>
+  </section>
+
+  <section id="termination">
+    <h2>Suspension and termination</h2>
+    <p>
+      You can stop using the Service at any time, cancel your plan, and ask us to delete your account.
+    </p>
+    <p>
+      We may suspend or close your account, or remove content, if you seriously or repeatedly breach these Terms or the
+      Acceptable Use and Copyright Policy, if you are a repeat copyright infringer, if we must do so by law, or if your use
+      creates risk or harm for us, other users or third parties. Where reasonable, we’ll tell you why and give you a chance
+      to respond first.
+    </p>
+    <p>
+      When your account closes, your right to use the Service ends and we delete your content as described in our
+      <a href="/privacy#retention">Privacy Policy</a>. Sections that by their nature should survive (such as your content
+      responsibilities, disclaimers, limitation of liability, indemnity and governing law) survive.
+    </p>
+  </section>
+
+  <section id="disclaimers">
+    <h2>Disclaimers</h2>
+    <p class="legal-caps">
+      To the extent permitted by law, the Service is provided “as is” and “as available”, without warranties of any kind,
+      whether express or implied, including warranties of merchantability, fitness for a particular purpose, accuracy,
+      non-infringement and uninterrupted availability. We don’t warrant that separation, analysis, lyrics or link matches
+      will be accurate or complete.
+    </p>
+    <p>
+      If you’re a consumer, you may have legal rights that can’t be excluded, such as statutory guarantees that services are
+      provided with reasonable care and skill. Nothing in these Terms affects those rights.
+    </p>
+  </section>
+
+  <section id="liability">
+    <h2>Limitation of liability</h2>
+    <p class="legal-caps">
+      To the extent permitted by law, we won’t be liable for any indirect, incidental, special, consequential or punitive
+      damages, or for loss of profits, revenue, data or goodwill, arising from or related to the Service or these Terms.
+      Our total liability for all claims relating to the Service or these Terms is limited to the greater of the amount you
+      paid for the Service in the 12 months before the event giving rise to the claim, and US$50.
+    </p>
+    <p>
+      Nothing in these Terms limits liability that can’t be limited by law, such as liability for death or personal injury
+      caused by negligence, or for fraud.
+    </p>
+  </section>
+
+  <section id="indemnity">
+    <h2>Indemnity</h2>
+    <p>
+      To the extent permitted by law, you’ll defend and indemnify us against third-party claims, and related losses and
+      reasonable costs, arising from your content, your use of output from the Service, or your breach of these Terms or of
+      anyone’s rights, including copyright. This doesn’t apply to the extent a claim is caused by our own breach.
+    </p>
+  </section>
+
+  <section id="law">
+    <h2>Governing law</h2>
+    <p>
+      These Terms are governed by the laws of <V k="governingLaw" />, and disputes will be handled by the courts of
+      <V k="governingLaw" />. If you’re a consumer, you also keep the protection of the mandatory laws of the country where
+      you live, and you may bring claims in your local courts.
+    </p>
+    <p>
+      Before starting a formal dispute, please contact us at <V k="contactEmail" /> so we can try to resolve it informally.
+    </p>
+  </section>
+
+  <section id="changes">
+    <h2>Changes to these terms</h2>
+    <p>
+      We may update these Terms. For material changes we’ll give you notice by email or in the app at least 14 days before
+      they take effect, unless the change is required sooner by law or to address abuse or security. The “last updated” date
+      at the top shows when they last changed. If you keep using the Service after a change takes effect, the new Terms
+      apply; if you don’t agree, stop using the Service and cancel your plan.
+    </p>
+  </section>
+
+  <section id="general">
+    <h2>General</h2>
+    <ul>
+      <li>These Terms and the policies they mention are the whole agreement between you and us about the Service.</li>
+      <li>If part of these Terms is found unenforceable, the rest stays in effect.</li>
+      <li>If we don’t enforce a right straight away, we haven’t waived it.</li>
+      <li>You can’t transfer your rights under these Terms without our consent. We may transfer ours as part of a reorganisation, merger or sale, and we’ll tell you if we do.</li>
+      <li>We aren’t responsible for delays or failures caused by events beyond our reasonable control.</li>
+      <li>We may send you notices by email to your account address or in the app.</li>
+    </ul>
+  </section>
+
+  <section id="contact">
+    <h2>Contact</h2>
+    <p>
+      Questions about these Terms: <V k="contactEmail" />, or by post to <V k="entity" />, <V k="address" />.
+    </p>
+  </section>
+</LegalLayout>

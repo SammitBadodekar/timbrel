@@ -1,0 +1,380 @@
+{
+  "vocals": {
+    "label": "Vocals",
+    "group": "Vocals",
+    "modelName": "vocal",
+    "parents": []
+  },
+  "drums": {
+    "label": "Drums",
+    "group": "Rhythm",
+    "modelName": "drums",
+    "parents": ["percussion"]
+  },
+  "bass": {
+    "label": "Bass",
+    "group": "Rhythm",
+    "modelName": "bass",
+    "parents": []
+  },
+  "guitar": {
+    "label": "Guitar",
+    "group": "Guitars & plucked",
+    "modelName": "guitar",
+    "parents": []
+  },
+  "acoustic-guitar": {
+    "label": "Acoustic guitar",
+    "group": "Guitars & plucked",
+    "modelName": "acoustic-guitar",
+    "parents": ["guitar"]
+  },
+  "electric-guitar": {
+    "label": "Electric guitar",
+    "group": "Guitars & plucked",
+    "modelName": "electric-guitar",
+    "parents": ["guitar"]
+  },
+  "piano": {
+    "label": "Piano",
+    "group": "Keys",
+    "modelName": "piano",
+    "parents": ["keys"],
+    "keywords": ["grand piano", "acoustic piano", "upright piano"]
+  },
+  "other": {
+    "label": "Other",
+    "group": "Remainder",
+    "modelName": null,
+    "parents": []
+  },
+  "lead-vocal": {
+    "label": "Lead vocals",
+    "group": "Vocals",
+    "modelName": "lead-vocal",
+    "parents": ["vocals"]
+  },
+  "back-vocal": {
+    "label": "Backing vocals",
+    "group": "Vocals",
+    "modelName": "back-vocal",
+    "parents": ["vocals"]
+  },
+  "male-vocal": {
+    "label": "Male vocals",
+    "group": "Vocals",
+    "modelName": null,
+    "parents": ["vocals"],
+    "conflicts": ["lead-vocal", "back-vocal"],
+    "refine": {"model": "male-female", "from": "vocals", "outputs": ["male"]}
+  },
+  "female-vocal": {
+    "label": "Female vocals",
+    "group": "Vocals",
+    "modelName": null,
+    "parents": ["vocals"],
+    "conflicts": ["lead-vocal", "back-vocal"],
+    "refine": {"model": "male-female", "from": "vocals", "outputs": ["female"]}
+  },
+  "double-bass": {
+    "label": "Double bass",
+    "group": "Rhythm",
+    "modelName": "double-bass",
+    "parents": ["bass"]
+  },
+  "percussion": {
+    "label": "Percussion",
+    "group": "Rhythm",
+    "modelName": "percussion",
+    "parents": []
+  },
+  "kick": {
+    "label": "Kick",
+    "group": "Rhythm",
+    "modelName": "kick",
+    "parents": ["drums", "percussion"]
+  },
+  "snare": {
+    "label": "Snare",
+    "group": "Rhythm",
+    "modelName": "snare",
+    "parents": ["drums", "percussion"]
+  },
+  "hh": {
+    "label": "Hi-hat",
+    "group": "Rhythm",
+    "modelName": "hh",
+    "parents": ["drums", "percussion"],
+    "keywords": ["hi-hat", "hihat"]
+  },
+  "toms": {
+    "label": "Toms",
+    "group": "Rhythm",
+    "modelName": "toms",
+    "parents": ["drums", "percussion"]
+  },
+  "cymbals": {
+    "label": "Cymbals",
+    "group": "Rhythm",
+    "modelName": null,
+    "parents": ["drums", "percussion"],
+    "refine": {"model": "drumsep", "from": "drums", "outputs": ["ride", "crash"]},
+    "keywords": ["ride", "crash", "overheads"]
+  },
+  "congas": {
+    "label": "Congas",
+    "group": "Rhythm",
+    "modelName": "congas",
+    "parents": ["percussion"]
+  },
+  "tambourine": {
+    "label": "Tambourine",
+    "group": "Rhythm",
+    "modelName": "tambourine",
+    "parents": ["percussion"]
+  },
+  "banjo": {
+    "label": "Banjo",
+    "group": "Guitars & plucked",
+    "modelName": "banjo",
+    "parents": []
+  },
+  "dobro": {
+    "label": "Dobro",
+    "group": "Guitars & plucked",
+    "modelName": "dobro",
+    "parents": []
+  },
+  "harp": {
+    "label": "Harp",
+    "group": "Guitars & plucked",
+    "modelName": "harp",
+    "parents": []
+  },
+  "mandolin": {
+    "label": "Mandolin",
+    "group": "Guitars & plucked",
+    "modelName": "mandolin",
+    "parents": []
+  },
+  "sitar": {
+    "label": "Sitar",
+    "group": "Guitars & plucked",
+    "modelName": "sitar",
+    "parents": []
+  },
+  "ukulele": {
+    "label": "Ukulele",
+    "group": "Guitars & plucked",
+    "modelName": "ukulele",
+    "parents": []
+  },
+  "lead-guitar": {
+    "label": "Lead guitar",
+    "group": "Guitars & plucked",
+    "modelName": null,
+    "parents": ["guitar"],
+    "conflicts": ["acoustic-guitar", "electric-guitar"],
+    "refine": {"model": "lead-rhythm", "from": "guitar", "outputs": ["lead"]},
+    "beta": true,
+    "keywords": ["solo guitar", "guitar solo"]
+  },
+  "rhythm-guitar": {
+    "label": "Rhythm guitar",
+    "group": "Guitars & plucked",
+    "modelName": null,
+    "parents": ["guitar"],
+    "conflicts": ["acoustic-guitar", "electric-guitar"],
+    "refine": {"model": "lead-rhythm", "from": "guitar", "outputs": ["rhythm"]},
+    "beta": true
+  },
+  "digital-piano": {
+    "label": "Digital piano",
+    "group": "Keys",
+    "modelName": "digital-piano",
+    "parents": ["keys"],
+    "keywords": ["electric piano", "rhodes", "wurlitzer", "stage piano"]
+  },
+  "keys": {
+    "label": "Keys",
+    "group": "Keys",
+    "modelName": "keys",
+    "parents": [],
+    "keywords": ["keyboards"]
+  },
+  "organ": {
+    "label": "Organ",
+    "group": "Keys",
+    "modelName": "organ",
+    "parents": ["keys"]
+  },
+  "synth": {
+    "label": "Synth",
+    "group": "Keys",
+    "modelName": "synth",
+    "parents": ["keys"]
+  },
+  "harpsichord": {
+    "label": "Harpsichord",
+    "group": "Keys",
+    "modelName": "harpsichord",
+    "parents": ["keys"]
+  },
+  "accordion": {
+    "label": "Accordion",
+    "group": "Keys",
+    "modelName": "accordion",
+    "parents": []
+  },
+  "strings": {
+    "label": "Strings",
+    "group": "Strings",
+    "modelName": "strings",
+    "parents": []
+  },
+  "bowed_strings": {
+    "label": "Bowed strings",
+    "group": "Strings",
+    "modelName": "bowed_strings",
+    "parents": ["strings"]
+  },
+  "cello": {
+    "label": "Cello",
+    "group": "Strings",
+    "modelName": "cello",
+    "parents": ["strings", "bowed_strings"]
+  },
+  "viola": {
+    "label": "Viola",
+    "group": "Strings",
+    "modelName": "viola",
+    "parents": ["strings", "bowed_strings"]
+  },
+  "violin": {
+    "label": "Violin",
+    "group": "Strings",
+    "modelName": "violin",
+    "parents": ["strings", "bowed_strings"]
+  },
+  "wind": {
+    "label": "Wind",
+    "group": "Winds & brass",
+    "modelName": "wind",
+    "parents": []
+  },
+  "woodwind": {
+    "label": "Woodwind",
+    "group": "Winds & brass",
+    "modelName": "woodwind",
+    "parents": ["wind"]
+  },
+  "brass": {
+    "label": "Brass",
+    "group": "Winds & brass",
+    "modelName": "brass",
+    "parents": ["wind"]
+  },
+  "reeds": {
+    "label": "Reeds",
+    "group": "Winds & brass",
+    "modelName": null,
+    "parents": ["wind", "woodwind"],
+    "sum": ["saxophone", "clarinet", "oboe", "bassoon"]
+  },
+  "bassoon": {
+    "label": "Bassoon",
+    "group": "Winds & brass",
+    "modelName": "bassoon",
+    "parents": ["wind", "woodwind", "reeds"]
+  },
+  "clarinet": {
+    "label": "Clarinet",
+    "group": "Winds & brass",
+    "modelName": "clarinet",
+    "parents": ["wind", "woodwind", "reeds"]
+  },
+  "flute": {
+    "label": "Flute",
+    "group": "Winds & brass",
+    "modelName": "flute",
+    "parents": ["wind", "woodwind"]
+  },
+  "french-horn": {
+    "label": "French horn",
+    "group": "Winds & brass",
+    "modelName": "french-horn",
+    "parents": ["wind", "brass"]
+  },
+  "harmonica": {
+    "label": "Harmonica",
+    "group": "Winds & brass",
+    "modelName": "harmonica",
+    "parents": []
+  },
+  "oboe": {
+    "label": "Oboe",
+    "group": "Winds & brass",
+    "modelName": "oboe",
+    "parents": ["wind", "woodwind", "reeds"]
+  },
+  "saxophone": {
+    "label": "Saxophone",
+    "group": "Winds & brass",
+    "modelName": "saxophone",
+    "parents": ["wind", "woodwind", "reeds"]
+  },
+  "trombone": {
+    "label": "Trombone",
+    "group": "Winds & brass",
+    "modelName": "trombone",
+    "parents": ["wind", "brass"]
+  },
+  "trumpet": {
+    "label": "Trumpet",
+    "group": "Winds & brass",
+    "modelName": "trumpet",
+    "parents": ["wind", "brass"]
+  },
+  "tuba": {
+    "label": "Tuba",
+    "group": "Winds & brass",
+    "modelName": "tuba",
+    "parents": ["wind", "brass"]
+  },
+  "bells": {
+    "label": "Bells",
+    "group": "Tuned percussion",
+    "modelName": "bells",
+    "parents": []
+  },
+  "glockenspiel": {
+    "label": "Glockenspiel",
+    "group": "Tuned percussion",
+    "modelName": "glockenspiel",
+    "parents": []
+  },
+  "marimba": {
+    "label": "Marimba",
+    "group": "Tuned percussion",
+    "modelName": "marimba",
+    "parents": []
+  },
+  "timpani": {
+    "label": "Timpani",
+    "group": "Tuned percussion",
+    "modelName": "timpani",
+    "parents": []
+  },
+  "triangle": {
+    "label": "Triangle",
+    "group": "Tuned percussion",
+    "modelName": "triangle",
+    "parents": []
+  },
+  "wind-chimes": {
+    "label": "Wind chimes",
+    "group": "Tuned percussion",
+    "modelName": "wind-chimes",
+    "parents": []
+  }
+}

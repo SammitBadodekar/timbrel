@@ -1,0 +1,90 @@
+
+> studio@0.0.0 build /Users/sammitbadodekar/timbrel/apps/studio
+> vite build
+
+vite v7.3.6 building client environment for production...
+transforming...
+✓ 2104 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                             0.52 kB │ gzip:   0.34 kB
+dist/assets/inter-vietnamese-400-normal-DMkecbls.woff2      4.97 kB
+dist/assets/inter-vietnamese-600-normal-Cc8MFFhd.woff2      5.10 kB
+dist/assets/inter-vietnamese-500-normal-DOriooB6.woff2      5.11 kB
+dist/assets/inter-greek-ext-400-normal-DGGRlc-M.woff2       5.26 kB
+dist/assets/inter-greek-ext-500-normal-C4iEst2y.woff2       5.43 kB
+dist/assets/inter-greek-ext-600-normal-DRtmH8MT.woff2       5.43 kB
+dist/assets/inter-vietnamese-400-normal-Bbgyi5SW.woff       6.50 kB
+dist/assets/inter-vietnamese-500-normal-mJboJaSs.woff       6.60 kB
+dist/assets/inter-vietnamese-600-normal-BuLX-rYi.woff       6.64 kB
+dist/assets/inter-greek-ext-400-normal-KugGGMne.woff        7.06 kB
+dist/assets/inter-greek-ext-500-normal-2j5mBUwD.woff        7.19 kB
+dist/assets/inter-greek-ext-600-normal-B8X0CLgF.woff        7.21 kB
+dist/assets/inter-cyrillic-400-normal-obahsSVq.woff2        7.71 kB
+dist/assets/inter-greek-400-normal-B4URO6DV.woff2           7.78 kB
+dist/assets/inter-cyrillic-500-normal-BasfLYem.woff2        7.90 kB
+dist/assets/inter-greek-500-normal-BIZE56-Y.woff2           7.92 kB
+dist/assets/inter-greek-600-normal-plRanbMR.woff2           7.94 kB
+dist/assets/inter-cyrillic-600-normal-CWCymEST.woff2        7.97 kB
+dist/assets/inter-cyrillic-400-normal-HOLc17fK.woff         9.78 kB
+dist/assets/inter-greek-400-normal-q2sYcFCs.woff            9.92 kB
+dist/assets/inter-cyrillic-600-normal-4D_pXhcN.woff         9.94 kB
+dist/assets/inter-cyrillic-500-normal-CxZf_p3X.woff         9.94 kB
+dist/assets/inter-greek-500-normal-Xzm54t5V.woff            9.98 kB
+dist/assets/inter-greek-600-normal-BZpKdvQh.woff           10.03 kB
+dist/assets/inter-cyrillic-ext-400-normal-BQZuk6qB.woff2   10.23 kB
+dist/assets/inter-cyrillic-ext-500-normal-B0yAr1jD.woff2   10.43 kB
+dist/assets/inter-cyrillic-ext-600-normal-Dfes3d0z.woff2   10.48 kB
+dist/assets/inter-cyrillic-ext-400-normal-DQukG94-.woff    13.34 kB
+dist/assets/inter-cyrillic-ext-500-normal-BmqWE9Dz.woff    13.45 kB
+dist/assets/inter-cyrillic-ext-600-normal-Bcila6Z-.woff    13.46 kB
+dist/assets/inter-latin-400-normal-C38fXH4l.woff2          23.66 kB
+dist/assets/inter-latin-500-normal-Cerq10X2.woff2          24.27 kB
+dist/assets/inter-latin-600-normal-LgqL8muc.woff2          24.45 kB
+dist/assets/inter-latin-400-normal-CyCys3Eg.woff           30.70 kB
+dist/assets/inter-latin-600-normal-CiBQ2DWP.woff           31.26 kB
+dist/assets/inter-latin-500-normal-BL9OpVg8.woff           31.28 kB
+dist/assets/inter-latin-ext-400-normal-C1nco2VV.woff2      35.00 kB
+dist/assets/inter-latin-ext-500-normal-CV4jyFjo.woff2      36.02 kB
+dist/assets/inter-latin-ext-600-normal-D2bJ5OIk.woff2      36.26 kB
+dist/assets/inter-latin-ext-400-normal-77YHD8bZ.woff       47.56 kB
+dist/assets/inter-latin-ext-500-normal-BxGbmqWO.woff       48.49 kB
+dist/assets/inter-latin-ext-600-normal-CIVaiw4L.woff       48.67 kB
+dist/assets/soundtouch-processor-C1MAJdwL.js               72.87 kB
+dist/assets/index-D3oi9O7W.css                             84.79 kB │ gzip:  17.08 kB
+dist/assets/arrow-right-Dr46Cpb1.js                         0.17 kB │ gzip:   0.17 kB
+dist/assets/_authenticated.credits-Di3seeea.js              0.23 kB │ gzip:   0.18 kB
+dist/assets/audio-lines-yeebt_8h.js                         0.31 kB │ gzip:   0.21 kB
+dist/assets/layers-B1snkZLM.js                              0.43 kB │ gzip:   0.25 kB
+dist/assets/Hint-oO6b3f0y.js                                0.57 kB │ gzip:   0.36 kB
+dist/assets/SuccessCheck-CWVAJdGZ.js                        0.74 kB │ gzip:   0.46 kB
+dist/assets/createLucideIcon-ooDiUmqo.js                    0.89 kB │ gzip:   0.55 kB
+dist/assets/AbstractID3Parser-BpDWGNj0.js                   1.02 kB │ gzip:   0.50 kB
+dist/assets/format-D0_s2OXf.js                              1.16 kB │ gzip:   0.68 kB
+dist/assets/feedback-BlubhmgG.js                            1.49 kB │ gzip:   0.87 kB
+dist/assets/MorphIcon-7Q_xDOVc.js                           1.71 kB │ gzip:   0.94 kB
+dist/assets/_authenticated.credits_.return-BdLFrK0m.js      2.78 kB │ gzip:   1.41 kB
+dist/assets/DsfParser-DQV36mk4.js                           2.97 kB │ gzip:   1.24 kB
+dist/assets/login-Byj5yoD5.js                               2.99 kB │ gzip:   1.48 kB
+dist/assets/WavPackParser-C5mWPrHY.js                       3.90 kB │ gzip:   1.74 kB
+dist/assets/button-Cnp1YR0y.js                              3.93 kB │ gzip:   1.54 kB
+dist/assets/AiffParser-BBAwIP4T.js                          4.02 kB │ gzip:   1.76 kB
+dist/assets/DsdiffParser-CJOM4ADa.js                        4.52 kB │ gzip:   1.50 kB
+dist/assets/Credits-DdXpVEOi.js                             5.12 kB │ gzip:   2.18 kB
+dist/assets/MusepackParser-D5WS3kjY.js                      5.97 kB │ gzip:   2.14 kB
+dist/assets/FlacParser-dCB13Gr7.js                          6.96 kB │ gzip:   2.62 kB
+dist/assets/WaveParser--_4_O5-t.js                          7.04 kB │ gzip:   2.59 kB
+dist/assets/useQuery-VonwjEBE.js                            7.98 kB │ gzip:   2.94 kB
+dist/assets/OggParser-CPOq4Le9.js                           8.34 kB │ gzip:   3.00 kB
+dist/assets/ID3v2Parser-DPUZixhE.js                        10.89 kB │ gzip:   4.01 kB
+dist/assets/MatroskaParser-C7ZfkhAY.js                     12.80 kB │ gzip:   4.24 kB
+dist/assets/MpegParser-BkXINSsI.js                         13.17 kB │ gzip:   4.41 kB
+dist/assets/studioStore-BELXWp0M.js                        14.93 kB │ gzip:   5.16 kB
+dist/assets/AsfParser-D6dtq_U0.js                          15.41 kB │ gzip:   5.34 kB
+dist/assets/dialog-CGBFd6Ss.js                             20.58 kB │ gzip:   7.56 kB
+dist/assets/MP4Parser-DdktUJZE.js                          21.10 kB │ gzip:   6.41 kB
+dist/assets/_authenticated.songs._songId-BtgBZQ2p.js       30.25 kB │ gzip:  11.34 kB
+dist/assets/_authenticated-Dnd_JHkz.js                     36.06 kB │ gzip:  12.00 kB
+dist/assets/_authenticated.index-Bti6YRI9.js              136.70 kB │ gzip:  41.95 kB
+dist/assets/index-CfVgSiFt.js                             426.83 kB │ gzip: 143.20 kB
+✓ built in 2.63s
