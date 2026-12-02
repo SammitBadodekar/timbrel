@@ -14,8 +14,10 @@
     "@fontsource-variable/inter-tight": "^5.3.0",
     "@fontsource/geist-mono": "^5.3.0",
     "@fontsource/instrument-serif": "^5.3.0",
+    "@sentry/browser": "^11.22.0",
     "astro": "^7.0.6",
     "lucide-react": "0.468.0",
+    "posthog-js": "^1.456.5",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

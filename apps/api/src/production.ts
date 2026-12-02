@@ -9,9 +9,16 @@ import { createModalPool } from "./modal-pool";
 import { createSpotifyResolver } from "./import/resolve";
 import { createYtDlp } from "./import/ytdlp";
 import { MAX_SONG_SECONDS, MAX_UPLOAD_BYTES } from "@timbrel/core";
+import { createEvents } from "./events";
+import { initMonitoring, reportError } from "./monitoring";
 export function createProductionDeps() {
   const env = loadEnv(),
     { db, client } = connectDatabase(env.databaseUrl);
+  initMonitoring({
+    dsn: env.sentryDsn,
+    release: env.release,
+    production: env.production,
+  });
   // Optional integrations may be omitted for local auth/boot smoke tests. Calls fail explicitly.
   const r2 =
     env.r2AccountId && env.r2AccessKey && env.r2SecretKey && env.r2Bucket
@@ -39,6 +46,13 @@ export function createProductionDeps() {
     monthlyAllowance: env.monthlyAllowance,
     callbackSecret: env.callbackSecret,
     dodoWebhookSecret: env.dodoWebhookSecret,
+    events: createEvents({
+      slackWebhookUrl: env.slackWebhookUrl,
+      posthogKey: env.posthogKey,
+      posthogHost: env.posthogHost,
+      environment: env.dodoEnvironment,
+    }),
+    reportError,
     auth: createAuth(db, env),
     storage: {
       presignPut: (key, mime) => ({

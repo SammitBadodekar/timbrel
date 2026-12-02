@@ -423,7 +423,7 @@ export class Billing {
 export const grantMonths = (credits: number) =>
   Math.min(12, Math.max(1, Math.ceil(credits / CREDITS_PER_GRANT_MONTH)));
 
-function periodOf(data: SubscriptionEvent["data"]): BillingPeriod {
+export function periodOf(data: SubscriptionEvent["data"]): BillingPeriod {
   const interval =
     data.payment_frequency_interval ?? data.subscription_period_interval;
   return interval === "Year" ? "yearly" : "monthly";

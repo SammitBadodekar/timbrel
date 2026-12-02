@@ -8,6 +8,7 @@ import { DropdownMenu } from "radix-ui";
 import { Check, Download, Link2, MoreHorizontal, TextQuote } from "lucide-react";
 import type { ZoomMode } from "./view";
 import "../../assets/screens/mixer.css";
+import { track } from "../../lib/analytics";
 
 export function MoreMenu({
   mode,
@@ -95,6 +96,7 @@ export function MoreMenu({
             className="mx-menu-item"
             onSelect={(e) => {
               e.preventDefault();
+              track("share_link_copied", { from: "more_menu" });
               void navigator.clipboard?.writeText(window.location.href).then(() => {
                 setCopied(true);
                 clearTimeout(timer.current);

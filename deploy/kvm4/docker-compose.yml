@@ -25,6 +25,8 @@ services:
     environment:
       NODE_ENV: production
       PORT: "4100"
+      # Tags Sentry reports with the deployed commit (set by deploy.sh).
+      RELEASE: ${RELEASE:-}
       # Link import (Spotify links → public YouTube audio via yt-dlp). Off
       # unless LINK_IMPORT=1 in .env. The cookie jar is mounted read-only below
       # (an empty file means "no cookies"); the API copies it per run because

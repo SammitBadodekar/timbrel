@@ -168,7 +168,7 @@ export function SignInPanel({ onSignedIn }: { onSignedIn: () => void }) {
           ) : (
             <>
               <p className="auth-sent">
-                Sent to <strong>{email.trim()}</strong>
+                Sent to <strong className="ph-mask">{email.trim()}</strong>
                 <span aria-hidden="true"> · </span>
                 <button
                   type="button"

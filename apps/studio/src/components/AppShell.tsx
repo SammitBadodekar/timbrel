@@ -86,7 +86,7 @@ function Sidebar() {
             align={phone ? "center" : "start"}
             className="lib-menu tb-exports"
           >
-            <DropdownMenuLabel className="tb-menu-note">
+            <DropdownMenuLabel className="tb-menu-note ph-mask">
               Export stems or a mix from a song’s mixer.
             </DropdownMenuLabel>
             {ready.slice(0, 6).map((s) => (
@@ -97,7 +97,7 @@ function Sidebar() {
               </DropdownMenuItem>
             ))}
             {!ready.length && (
-              <DropdownMenuLabel className="tb-menu-note">
+              <DropdownMenuLabel className="tb-menu-note ph-mask">
                 Nothing to export yet.
               </DropdownMenuLabel>
             )}
@@ -154,7 +154,7 @@ function Sidebar() {
           <span className="tb-avatar" aria-hidden="true">
             {name[0]?.toUpperCase() || "·"}
           </span>
-          <span className="tb-account-name">{me?.user.name || "Account"}</span>
+          <span className="tb-account-name ph-mask">{me?.user.name || "Account"}</span>
           <ChevronsUpDown size={14} aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -162,7 +162,7 @@ function Sidebar() {
           align={phone || rail ? "end" : "start"}
           className="lib-menu tb-account-menu"
         >
-          <DropdownMenuLabel className="tb-menu-note">
+          <DropdownMenuLabel className="tb-menu-note ph-mask">
             {me?.user.email}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />

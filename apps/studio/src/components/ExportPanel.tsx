@@ -15,6 +15,7 @@ import { useStudioStore } from "../store/studioStore";
 import { downloadBlob, encodeWav } from "../lib/wav";
 import { hue } from "./picker/hue";
 import { laneRank } from "./mixer/music";
+import { track } from "../lib/analytics";
 import "../assets/screens/mixer.css";
 import {
   Dialog,
@@ -42,10 +43,21 @@ export default function ExportPanel() {
     setBusy(label);
     setError("");
     setDone("");
+    const props = {
+      type: task === originals ? "original_stems" : "wav",
+      mode: task === originals ? null : mode,
+      stem_count: task === originals ? kinds.length : chosen.length,
+      bake_tempo_key: task === originals ? null : bake,
+      bit_depth: task === originals ? null : depth,
+    };
+    const started = performance.now();
+    track("export_started", props);
     try {
       await task();
+      track("export_completed", { ...props, seconds: Math.round((performance.now() - started) / 100) / 10 });
       setDone("Your export is ready. Enjoy your practice.");
     } catch (e) {
+      track("export_failed", { ...props, message: (e as Error).message.slice(0, 120) });
       setError((e as Error).message);
     } finally {
       setBusy("");

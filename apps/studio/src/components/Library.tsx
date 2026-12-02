@@ -452,10 +452,14 @@ export default function Library() {
           announce();
         }
       });
-      void transition.finished.finally(() => {
-        if (hidden)
-          hidden.style.viewTransitionName = coverTransitionName(song.id);
-      });
+      // A skipped transition rejects; the DOM update has still been applied.
+      transition.ready.catch(() => {});
+      void transition.finished
+        .catch(() => {})
+        .finally(() => {
+          if (hidden)
+            hidden.style.viewTransitionName = coverTransitionName(song.id);
+        });
     } else {
       apply();
       if (ready && offscreen()) announce();

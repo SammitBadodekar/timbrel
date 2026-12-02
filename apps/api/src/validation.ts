@@ -134,7 +134,8 @@ export const projectPatch = t.Object(
           stem,
           t.Object(
             {
-              gain: finite({ minimum: 0, maximum: 1 }),
+              // Faders reach about +5.8 dB: posToGain(1) = (1 / 0.8) ** 3 ≈ 1.95.
+              gain: finite({ minimum: 0, maximum: 2 }),
               muted: t.Boolean(),
               soloed: t.Boolean(),
               pan: finite({ minimum: -1, maximum: 1 }),

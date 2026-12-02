@@ -28,6 +28,10 @@ const MIN_LABEL_PX = 28;
 const SUMMARY_BELOW_PX = 40;
 /** Summary token slot (04: tokens sit 29 px apart). */
 const TOKEN_PX = 29;
+/** Chord glyphs in the summary lane are 7.12 px wide at 12 px; longer names get a wider slot. */
+const TOKEN_CHAR_PX = 7.2;
+const TOKEN_GAP_PX = 9;
+const tokenSlot = (t: string) => Math.max(TOKEN_PX, Math.ceil([...t].length * TOKEN_CHAR_PX) + TOKEN_GAP_PX);
 /** Ruler numerals hide within 10 px of the playhead cap (C2). */
 const NUMERAL_CLEAR_PX = 10;
 
@@ -469,16 +473,33 @@ export function ChordsRow({
     // The sounding chord's block sits at its real position; tokens under it step aside.
     const nowX = current ? xOf(current.startSec, v) : -1e9,
       nowW = current ? Math.max(TOKEN_PX, xOf(current.endSec, v) - nowX) : 0;
-    const covered = (left: number) => left + 22 > nowX - 2 && left < nowX + nowW + 2;
+    const covered = (left: number, width = 22) => left + width > nowX - 2 && left < nowX + nowW + 2;
     content = (
       <>
         {sections.map((s, i) => {
           if (!visible(s.startSec, s.endSec, v)) return null;
           const x0 = xOf(s.startSec, v),
             w = Math.max(0, xOf(s.endSec, v) - x0 - 4);
-          const room = Math.max(0, Math.floor((w - 10 - (s.repeats > 1 ? 24 : 0)) / TOKEN_PX));
-          const cut = s.tokens.length > room;
-          const tokens = s.tokens.slice(0, Math.max(0, cut ? room - 1 : room));
+          // Slots follow each name's width (Gsus4 needs more than G), so long
+          // names never run into the next token.
+          const lefts: number[] = [];
+          let at = 5;
+          for (const t of s.tokens) {
+            lefts.push(at);
+            at += tokenSlot(t);
+          }
+          const end = w - 5;
+          const fits = (n: number, tail: number) => (n === 0 ? 5 : lefts[n - 1]! + tokenSlot(s.tokens[n - 1]!) - TOKEN_GAP_PX) + tail <= end;
+          const repeatW = s.repeats > 1 ? 24 : 0;
+          let shown = s.tokens.length;
+          const cut = !fits(shown, repeatW);
+          if (cut) {
+            shown = 0;
+            while (shown < s.tokens.length && fits(shown + 1, TOKEN_GAP_PX + 10)) shown++;
+          }
+          const tokens = s.tokens.slice(0, shown);
+          const tailLeft = shown ? lefts[shown - 1]! + tokenSlot(tokens[shown - 1]!) : 5;
+          const ellipsis = cut && fits(shown, TOKEN_GAP_PX + 10);
           return (
             <div
               key={i}
@@ -491,22 +512,22 @@ export function ChordsRow({
                 <span
                   key={j}
                   className="mx-chord-token"
-                  data-covered={covered(x0 + 5 + j * TOKEN_PX) || undefined}
-                  style={{ left: 5 + j * TOKEN_PX }}
+                  data-covered={covered(x0 + lefts[j]!, tokenSlot(t) - TOKEN_GAP_PX) || undefined}
+                  style={{ left: lefts[j] }}
                 >
                   <ChordName name={t} />
                 </span>
               ))}
-              {cut && room > 0 && (
-                <span className="mx-chord-token" style={{ left: 5 + tokens.length * TOKEN_PX }}>
+              {ellipsis && (
+                <span className="mx-chord-token" style={{ left: tailLeft }}>
                   …
                 </span>
               )}
               {s.repeats > 1 && !cut && (
                 <span
                   className="mx-chord-repeat"
-                  data-covered={covered(x0 + 5 + tokens.length * TOKEN_PX) || undefined}
-                  style={{ left: 5 + tokens.length * TOKEN_PX }}
+                  data-covered={covered(x0 + tailLeft) || undefined}
+                  style={{ left: tailLeft }}
                 >
                   ×{s.repeats}
                 </span>

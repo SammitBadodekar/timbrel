@@ -52,6 +52,9 @@ const year = updated.getUTCFullYear();
     <meta property="og:description" content={description} />
     <meta property="og:image" content={`${SITE_URL}/og.png`} />
     {LEGAL.draft && <meta name="robots" content="noindex" />}
+    <script>
+      import "../lib/analytics";
+    </script>
   </head>
   <body class="legal">
     <a class="legal-skip" href="#content">Skip to content</a>

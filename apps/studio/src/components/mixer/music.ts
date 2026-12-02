@@ -168,8 +168,9 @@ export function formatDb(gain: number) {
 /** m:ss.t */
 export function formatClock(t: number) {
   if (!Number.isFinite(t) || t < 0) t = 0;
-  const m = Math.floor(t / 60);
-  const s = t - m * 60;
+  const tenths = Math.round(t * 10); // round first so 59.96 reads 1:00.0, not 0:60.0
+  const m = Math.floor(tenths / 600);
+  const s = (tenths - m * 600) / 10;
   return `${m}:${s.toFixed(1).padStart(4, "0")}`;
 }
 

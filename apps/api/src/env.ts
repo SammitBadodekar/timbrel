@@ -84,6 +84,12 @@ export function loadEnv(
       secret: source.MODAL_BACKENDS?.trim() ? "" : integration("MODAL_SECRET"),
     }),
     callbackSecret: required("CALLBACK_SECRET"),
+    // Monitoring and notifications: optional everywhere (unset → off).
+    sentryDsn: source.SENTRY_DSN_API?.trim() || undefined,
+    release: source.RELEASE?.trim() || undefined,
+    slackWebhookUrl: source.SLACK_WEBHOOK_URL?.trim() || undefined,
+    posthogKey: source.POSTHOG_KEY?.trim() || undefined,
+    posthogHost: source.POSTHOG_HOST?.trim() || undefined,
     linkImport: {
       // Feature flag: off unless LINK_IMPORT=1.
       enabled: source.LINK_IMPORT?.trim() === "1",

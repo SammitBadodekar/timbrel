@@ -28,7 +28,7 @@ const toc = [
 >
   <ul slot="summary">
     <li>We collect what we need to run Timbrel: your <strong>email and sign-in details</strong>, the <strong>songs you add</strong> and what we make from them, and <strong>billing records</strong>.</li>
-    <li><strong>No ads, no analytics trackers, no selling your data.</strong></li>
+    <li><strong>No ads, no tracking cookies, no selling your data.</strong> We count how the site and app are used with cookieless analytics, and collect error reports so we can fix bugs.</li>
     <li>Audio is stored with Cloudflare and separated on Modal’s cloud GPUs. Payments go through Dodo Payments; we never see your full card number.</li>
     <li>Your songs stay until <strong>you delete them</strong>. You can ask us to delete your account at any time.</li>
     <li>You can access, correct, export or delete your data, and object to some uses.</li>
@@ -72,6 +72,19 @@ const toc = [
       Like most online services, our servers and providers keep routine logs, such as IP addresses, request times, and
       errors, to operate and secure the Service.
     </p>
+    <h3>Product analytics and error reports</h3>
+    <p>
+      To see which features people use and where they get stuck, the site and app send PostHog records of pages viewed
+      and actions taken, such as starting a split, changing tempo or opening checkout. These records include your IP address
+      (used to estimate your country), browser and device type and, in the app, your account identifier and email address.
+      They never include your audio, song titles, file names or lyrics. PostHog runs in cookieless mode: it stores nothing
+      on your device, and we don’t record your screen.
+    </p>
+    <p>
+      If the site, app or API hits an unexpected error, Sentry receives an error report: the error, the page or request it
+      happened on, your browser and device type and, in the app, your account identifier. Reports exclude request bodies,
+      cookies and sign-in details.
+    </p>
     <h3>Messages</h3>
     <p>If you email us, we keep the message and our reply.</p>
   </section>
@@ -111,6 +124,11 @@ const toc = [
           <td data-label="Basis">Legitimate interests</td>
         </tr>
         <tr>
+          <th scope="row">Understand how Timbrel is used and find and fix errors</th>
+          <td data-label="Data">Product analytics and error reports</td>
+          <td data-label="Basis">Legitimate interests</td>
+        </tr>
+        <tr>
           <th scope="row">Handle copyright notices and repeat infringers</th>
           <td data-label="Data">Account data, your content, notices</td>
           <td data-label="Basis">Legal obligation; legitimate interests</td>
@@ -133,8 +151,8 @@ const toc = [
       </tbody>
     </table>
     <p>
-      Where we rely on legitimate interests, those interests are running a reliable and safe service and protecting
-      rights holders, and we’ve weighed them against your rights. You can object (see <a href="#your-rights">Your rights</a>).
+      Where we rely on legitimate interests, those interests are running, improving and securing the service and
+      protecting rights holders, and we’ve weighed them against your rights. You can object (see <a href="#your-rights">Your rights</a>).
     </p>
   </section>
 
@@ -142,7 +160,7 @@ const toc = [
     <h2>What we don’t do</h2>
     <ul>
       <li>We don’t sell or rent your personal data, or share it for cross-context behavioural advertising.</li>
-      <li>We don’t show ads, and we don’t use analytics, advertising or social-media tracking cookies or scripts.</li>
+      <li>We don’t show ads, and we don’t use advertising, social-media or cross-site tracking. Our analytics set no cookies and don’t record your screen.</li>
       <li>We don’t use your uploads or stems to train machine-learning models.</li>
       <li>We don’t make decisions about you based solely on automated processing that have legal or similarly significant effects.</li>
       <li>We don’t send marketing email without your consent.</li>
@@ -188,6 +206,21 @@ const toc = [
           <th scope="row">Dodo Payments</th>
           <td data-label="Role">Merchant of record: checkout, payments, invoices and sales tax</td>
           <td data-label="Data">Name, email, billing address, payment details, transaction records</td>
+        </tr>
+        <tr>
+          <th scope="row">PostHog</th>
+          <td data-label="Role">Product analytics (cookieless), hosted in the United States</td>
+          <td data-label="Data">Pages viewed and actions taken, IP address, browser and device type; in the app, account identifier and email address</td>
+        </tr>
+        <tr>
+          <th scope="row">Sentry</th>
+          <td data-label="Role">Error monitoring, hosted in the United States</td>
+          <td data-label="Data">Error details, the page or request involved, browser and device type, IP address; in the app, account identifier</td>
+        </tr>
+        <tr>
+          <th scope="row">Slack</th>
+          <td data-label="Role">Internal notifications to our team when a checkout starts or a subscription changes</td>
+          <td data-label="Data">Email address, plan and subscription status</td>
         </tr>
         <tr>
           <th scope="row">Google</th>
@@ -245,6 +278,7 @@ const toc = [
       <li><strong>Sign-in codes and links</strong> expire after 5 minutes. Sessions expire after a period of inactivity or when you sign out.</li>
       <li><strong>Billing records</strong> are kept for as long as tax and accounting law requires, which can be several years, even after you close your account.</li>
       <li><strong>Copyright notices</strong> and related account records are kept as long as needed to handle the notice and apply our repeat-infringer policy.</li>
+      <li><strong>Analytics and error reports</strong> are kept for up to 12 months by PostHog and up to 90 days by Sentry, then deleted.</li>
       <li><strong>Logs and backups</strong> are kept for a limited time and then deleted or overwritten in the normal course.</li>
     </ul>
   </section>

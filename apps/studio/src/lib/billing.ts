@@ -20,6 +20,7 @@ import {
 } from "@core/web";
 import type { StemKind } from "@core/stems";
 import { meQuery } from "./queries";
+import { track } from "./analytics";
 
 // Storage keys (declared first: the store's initial state reads them).
 const CHECKOUT_KEY = "timbrel-checkout";
@@ -127,7 +128,10 @@ export const usePaywall = create<PaywallState>((set) => ({
   period: readPlanPreference() ?? "yearly",
   pending: null,
   outcome: null,
-  setPeriod: (period) => set({ period }),
+  setPeriod: (period) => {
+    track("plan_selected", { period });
+    set({ period });
+  },
   // Selection is kept on close (spec: "Esc closes, selection kept").
   close: () => set({ open: false }),
 }));
@@ -141,6 +145,11 @@ export function openPaywall(
     outcome?: CheckoutOutcome | null;
   } = {},
 ) {
+  track("paywall_shown", {
+    origin: opts.origin ?? "upgrade",
+    reason: opts.reason ?? null,
+    outcome: opts.outcome ?? null,
+  });
   usePaywall.setState((s) => ({
     open: true,
     origin: opts.origin ?? "upgrade",

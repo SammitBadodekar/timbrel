@@ -967,8 +967,11 @@ html.mx-lock body {
   align-items: center;
   gap: 10px;
   min-width: 120px;
+  flex-shrink: 0;
 }
 .mx-now-chord {
+  /* Never shrink below the chord's width, or long names (G♭sus4) run into "→ next". */
+  flex: none;
   font-family: var(--font-mono);
   font-size: 30px;
   line-height: 34px;

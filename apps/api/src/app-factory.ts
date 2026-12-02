@@ -6,7 +6,12 @@ import type { AuthClient, PaymentClient } from "./clients";
 import { ApiError, fail } from "./errors";
 import { readRawBody, verifyDodo, verifyModal } from "./signatures";
 import { LinkImporter, type LinkImportDeps } from "./import/service";
-import type { LegacyPayment, SubscriptionEvent } from "./billing";
+import {
+  periodOf,
+  type LegacyPayment,
+  type SubscriptionEvent,
+} from "./billing";
+import { noEvents, type Events } from "./events";
 import {
   callbackSchema,
   checkoutInput,
@@ -25,6 +30,10 @@ export interface Dependencies extends ServiceDeps {
   dodoWebhookSecret: string;
   /** "Import from a Spotify link"; absent or disabled → 404 and hidden in /me. */
   linkImport?: LinkImportDeps;
+  /** Slack + server-side analytics for checkouts and subscriptions. */
+  events?: Events;
+  /** Unexpected (500) errors go here too, e.g. Sentry. */
+  reportError?: (error: unknown, context: Record<string, unknown>) => void;
 }
 export function createImporter(deps: Dependencies) {
   return deps.linkImport
@@ -36,13 +45,23 @@ export function createApp(
   importer: LinkImporter | null = createImporter(deps),
 ) {
   const service = new StudioService(deps);
+  const events = deps.events ?? noEvents;
+  const delivered = new Set<string>();
+  const firstDelivery = (id: string | null) => {
+    if (!id) return true;
+    if (delivered.has(id)) return false;
+    delivered.add(id);
+    if (delivered.size > 1000)
+      delivered.delete(delivered.values().next().value!);
+    return true;
+  };
   const imports = () =>
     importer?.enabled ? importer : fail(404, "link_import_disabled");
   return new Elysia({
     normalize: false,
     serve: { maxRequestBodySize: 1024 * 1024 },
   })
-    .onError(({ error, code, set }) => {
+    .onError(({ error, code, set, request }) => {
       if (error instanceof ApiError) {
         set.status = error.status;
         return error.body;
@@ -56,6 +75,15 @@ export function createApp(
         return { error: "not_found" };
       }
       console.error("[api]", error);
+      try {
+        const url = new URL(request.url);
+        deps.reportError?.(error, {
+          method: request.method,
+          path: url.pathname,
+        });
+      } catch {
+        // Reporting must never change the response.
+      }
       set.status = 500;
       return { error: "internal_error" };
     })
@@ -97,9 +125,20 @@ export function createApp(
         if (event.type.startsWith("subscription.")) {
           if (!Value.Check(subscriptionEventSchema, event))
             fail(400, "invalid_subscription");
-          return service.billing.applySubscriptionEvent(
-            event as SubscriptionEvent,
-          );
+          const sub = event as SubscriptionEvent;
+          const applied = await service.billing.applySubscriptionEvent(sub);
+          const owner = sub.data.metadata?.userId;
+          // Dodo retries a delivery under the same webhook-id: notify once.
+          if (firstDelivery(request.headers.get("webhook-id")))
+            events.subscriptionChanged({
+              type: sub.type,
+              status: sub.data.status,
+              userId: typeof owner === "string" && owner ? owner : null,
+              email: sub.data.customer.email,
+              period: periodOf(sub.data),
+              subscriptionId: sub.data.subscription_id,
+            });
+          return applied;
         }
         // Subscription payments also send payment.succeeded; only a one-off
         // credit-pack payment (metadata.packId) still needs handling.
@@ -220,14 +259,21 @@ export function createApp(
                 fail(400, "invalid_stems");
               }
             }
-            return {
-              url: await deps.payments.checkout({
-                user,
-                period: body.period,
-                customerId: await service.billing.customerId(user.id),
-                metadata,
-              }),
-            };
+            const customerId = await service.billing.customerId(user.id);
+            const url = await deps.payments.checkout({
+              user,
+              period: body.period,
+              customerId,
+              metadata,
+            });
+            events.checkoutCreated({
+              userId: user.id,
+              email: user.email,
+              period: body.period,
+              pendingSong: !!body.pendingSongId,
+              returning: !!customerId,
+            });
+            return { url };
           },
           { body: checkoutInput },
         )

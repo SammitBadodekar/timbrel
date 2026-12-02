@@ -5,6 +5,7 @@ import { api, MOCK, ApiError } from "./api";
 import { mockLogin, mockLogout } from "./mock";
 // Captures `?plan=yearly|monthly` from the landing page before routing.
 import "./billing";
+import { identify, resetIdentity, track } from "./analytics";
 export const authClient = createAuthClient({
   baseURL: window.location.origin,
   basePath: "/api/auth",
@@ -12,7 +13,9 @@ export const authClient = createAuthClient({
 });
 export async function requireAuth() {
   try {
-    return { me: await api.me() };
+    const me = await api.me();
+    identify(me);
+    return { me };
   } catch (error) {
     if (
       (error instanceof ApiError && error.status === 401) ||
@@ -28,6 +31,7 @@ export async function signInGoogle() {
     window.location.assign("/");
     return;
   }
+  track("sign_in_started", { method: "google" });
   const { error } = await authClient.signIn.social({
     provider: "google",
     callbackURL: "/",
@@ -36,12 +40,14 @@ export async function signInGoogle() {
 }
 export async function sendMagicLink(email: string) {
   if (MOCK) return;
+  track("sign_in_started", { method: "email" });
   const { error } = await authClient.signIn.magicLink({
     email,
     callbackURL: "/",
     errorCallbackURL: "/login",
   });
   if (error) throw new Error(error.message || "Could not send a sign-in link.");
+  track("sign_in_code_sent");
 }
 /** Why a sign-in code was not accepted; each maps to one status line. */
 export type CodeFailure = "invalid" | "expired" | "too-many" | "network";
@@ -60,6 +66,15 @@ export const MOCK_SIGN_IN_CODE = "481073";
  * checked with better-auth's emailOTP sign-in.
  */
 export async function verifySignInCode(email: string, otp: string) {
+  try {
+    await checkSignInCode(email, otp);
+    track("signed_in", { method: "email_code" });
+  } catch (error) {
+    if (error instanceof SignInCodeError) track("sign_in_code_failed", { reason: error.reason });
+    throw error;
+  }
+}
+async function checkSignInCode(email: string, otp: string) {
   if (MOCK) {
     await new Promise((resolve) => setTimeout(resolve, 900));
     if (otp === "000000") throw new SignInCodeError("expired");
@@ -88,5 +103,7 @@ export async function signOut() {
     const { error } = await authClient.signOut();
     if (error) throw new Error(error.message || "Could not sign out.");
   }
+  track("signed_out");
+  resetIdentity();
   window.location.assign("/login");
 }

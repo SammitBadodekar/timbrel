@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { openPaywall, readCheckoutContext } from "../lib/billing";
+import { track } from "../lib/analytics";
 
 /**
  * Provider redirect target (`/billing/return?status=…`). The outcome is shown
@@ -20,6 +21,7 @@ function BillingReturn() {
   useEffect(() => {
     const ctx = readCheckoutContext();
     const s = (status || "").toLowerCase();
+    track("checkout_returned", { status: s || "unknown", period: ctx?.period ?? null });
     if (s !== "portal") {
       openPaywall({
         origin: ctx?.origin ?? "upgrade",

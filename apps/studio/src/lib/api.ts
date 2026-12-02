@@ -12,6 +12,7 @@ import type {
 } from "./api-types";
 import { ApiError } from "./errors";
 import { mock } from "./mock";
+import { track } from "./analytics";
 export { ApiError, allowanceError } from "./errors";
 export const MOCK = import.meta.env.VITE_MOCK === "1";
 async function request<T>(
@@ -70,7 +71,82 @@ const real = {
   /** Dodo customer portal (cancel, update payment); 404 `no_subscription`. */
   portal: () => request<{ url: string }>("/billing/portal", "POST"),
 };
-export const api: typeof real = MOCK ? mock : real;
+/** Records the user actions behind these calls (lib/analytics.ts). */
+async function tracked<T>(
+  call: Promise<T>,
+  onFail?: (error: unknown) => void,
+): Promise<T> {
+  try {
+    return await call;
+  } catch (error) {
+    onFail?.(error);
+    throw error;
+  }
+}
+const status = (e: unknown) => (e instanceof ApiError ? e.status : 0);
+const instrumented: typeof real = {
+  ...real,
+  createSong: (input) => {
+    track("song_upload_started", {
+      size_mb: Math.round(input.size / 1e5) / 10,
+      mime: input.mime,
+      duration_sec: Math.round(input.durationSec),
+      has_artwork: !!input.artwork,
+    });
+    return tracked(real.createSong(input), (e) =>
+      track("song_upload_failed", { stage: "create", status: status(e) }),
+    );
+  },
+  importSong: (url) => {
+    track("song_link_import_started", { host: safeHost(url) });
+    return real.importSong(url);
+  },
+  retryImport: (id) => {
+    track("separation_retried", { song_id: id, kind: "import" });
+    return real.retryImport(id);
+  },
+  separate: (id, stems) => {
+    track("separation_started", {
+      song_id: id,
+      stem_count: stems.length,
+      stems: [...stems].sort().join(","),
+    });
+    return real.separate(id, stems);
+  },
+  cancelSeparation: (id) => {
+    track("separation_cancelled", { song_id: id });
+    return real.cancelSeparation(id);
+  },
+  patchSong: (id, patch) => {
+    track("song_renamed", { song_id: id });
+    return real.patchSong(id, patch);
+  },
+  deleteSong: (id) => {
+    track("song_deleted", { song_id: id });
+    return real.deleteSong(id);
+  },
+  checkout: (input) => {
+    track("checkout_started", {
+      period: input.period,
+      pending_song: !!input.pendingSongId,
+    });
+    return tracked(real.checkout(input), (e) =>
+      track("checkout_failed", { period: input.period, status: status(e) }),
+    );
+  },
+  portal: () => {
+    track("billing_portal_opened");
+    return real.portal();
+  },
+};
+function safeHost(url: string) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "invalid";
+  }
+}
+export const api: typeof real = MOCK ? mock : instrumented;
 
 /** PUT embedded cover art to the signed URL from `POST /songs`. */
 export async function uploadArtwork(
@@ -114,17 +190,24 @@ export async function uploadFile(
     const clean = () => signal?.removeEventListener("abort", abort);
     xhr.onload = () => {
       clean();
-      if (xhr.status >= 200 && xhr.status < 300) resolve();
-      else reject(new Error(`Upload failed (${xhr.status}). Try again.`));
+      if (xhr.status >= 200 && xhr.status < 300) {
+        track("song_upload_completed", { size_mb: Math.round(file.size / 1e5) / 10 });
+        resolve();
+      } else {
+        track("song_upload_failed", { stage: "put", status: xhr.status });
+        reject(new Error(`Upload failed (${xhr.status}). Try again.`));
+      }
     };
     xhr.onerror = () => {
       clean();
+      track("song_upload_failed", { stage: "put", status: 0 });
       reject(
         new Error("Upload interrupted. Check your connection and try again."),
       );
     };
     xhr.onabort = () => {
       clean();
+      track("song_upload_cancelled");
       reject(new DOMException("Cancelled", "AbortError"));
     };
     signal?.addEventListener("abort", abort, { once: true });

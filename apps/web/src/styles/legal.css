@@ -96,8 +96,8 @@ body.legal {
   height: var(--legal-header);
   border-bottom: 1px solid var(--edge);
   background: rgb(11 11 10 / 0.82);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 .legal-header-inner {
   display: flex;

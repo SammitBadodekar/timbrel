@@ -16,7 +16,7 @@ export const LEGAL = {
   /** Address for legal, privacy and copyright notices. */
   contactEmail: "[CONTACT EMAIL]",
   /** ISO date the current text took effect. */
-  lastUpdated: "2026-12-01",
+  lastUpdated: "2026-12-02",
   /** Flip to false once a lawyer has signed off; hides the draft notice. */
   draft: true,
 } as const;

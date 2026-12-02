@@ -33,6 +33,7 @@ import { useClock } from "../lib/animation";
 import { ago, beatMap, laneRank, spellKey } from "./mixer/music";
 import { setCountInBars, togglePlayback } from "./mixer/playback";
 import "../assets/screens/mixer.css";
+import { track } from "../lib/analytics";
 
 /** Lanes visible before the stack scrolls. */
 const MAX_VISIBLE_LANES = 7;
@@ -205,6 +206,11 @@ export default function Studio({ songId }: { songId: string }) {
   useEffect(() => {
     if (data?.files && !isFetching && !error && loaded.current !== songId) {
       loaded.current = songId;
+      track("mixer_opened", {
+        song_id: songId,
+        stem_count: Object.keys(data.files.stems).length,
+        duration_sec: Math.round(data.song.durationSec || 0),
+      });
       setCountInBars(0);
       defaulted.current = null;
       useView.getState().set(0, data.song.durationSec || 1);
@@ -390,7 +396,11 @@ export default function Studio({ songId }: { songId: string }) {
     </Link>
   );
   const exportStems = () => useStudioStore.getState().openExport();
-  const toggleLyrics = () => setLyricsOpen((o) => !o);
+  const toggleLyrics = () =>
+    setLyricsOpen((o) => {
+      track("lyrics_toggled", { on: !o, song_id: songId });
+      return !o;
+    });
   const lyricsButton = (
     <button
       className="mx-btn is-ghost"
@@ -510,6 +520,7 @@ export default function Studio({ songId }: { songId: string }) {
               <button
                 className="mx-btn"
                 onClick={() => {
+                  track("share_link_copied", { song_id: songId, from: "top_bar" });
                   void navigator.clipboard?.writeText(window.location.href).then(() => {
                     setCopied(true);
                     setTimeout(() => setCopied(false), 1800);

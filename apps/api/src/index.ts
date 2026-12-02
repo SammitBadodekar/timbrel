@@ -2,6 +2,7 @@ import { stat } from "node:fs/promises";
 import { app, importer, runtime } from "./app";
 import { migrateDatabase } from "./db";
 import { startSweeper, StudioService } from "./service";
+import { flushMonitoring, reportError } from "./monitoring";
 await migrateDatabase(runtime.env.databaseUrl);
 // Imports run in-process: whatever was importing before this boot is lost.
 const orphaned = await importer?.failOrphaned();
@@ -31,7 +32,13 @@ async function shutdown() {
   stopSweeper();
   await app.stop();
   await runtime.client.end();
+  await flushMonitoring();
   process.exit(0);
 }
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
+// Background work (sweeper, imports, Modal polling) runs outside a request.
+process.on("unhandledRejection", (reason) => {
+  console.error("[api] unhandled rejection", reason);
+  reportError(reason, { source: "unhandledRejection" });
+});

@@ -49,6 +49,7 @@ const modalStarts: Parameters<Dependencies["modal"]["start"]>[0][] = [],
   requeues: string[] = [],
   deleted: string[] = [],
   checkouts: Parameters<Dependencies["payments"]["checkout"]>[0][] = [],
+  businessEvents: [string, unknown][] = [],
   cancels: string[] = [];
 let cancelFails = false;
 /** R2 stand-in for objects the API reads (peaks.json) and stats (artwork). */
@@ -131,6 +132,11 @@ beforeAll(async () => {
       },
       portal: async ({ customerId }) => `https://portal.test/${customerId}`,
     },
+    events: {
+      checkoutCreated: (info) => businessEvents.push(["checkout", info]),
+      subscriptionChanged: (info) =>
+        businessEvents.push(["subscription", info]),
+    },
     monthlyAllowance: ALLOWANCE,
     fetch: async () => {
       lrclibCalls++;
@@ -163,6 +169,7 @@ beforeEach(async () => {
   modalStarts.length = 0;
   deleted.length = 0;
   checkouts.length = 0;
+  businessEvents.length = 0;
   cancels.length = 0;
   cancelFails = false;
   objects.clear();
@@ -748,6 +755,25 @@ describe("cancel a separation", () => {
   });
 });
 describe("Dodo subscription webhooks", () => {
+  test("each delivery notifies once; a retried webhook-id does not", async () => {
+    const raw = subscriptionEvent("subscription.active"),
+      once = crypto.randomUUID();
+    expect((await signedWebhook(raw, once)).status).toBe(200);
+    expect((await signedWebhook(raw, once)).status).toBe(200);
+    expect(businessEvents).toEqual([
+      [
+        "subscription",
+        {
+          type: "subscription.active",
+          status: "active",
+          userId: "bob",
+          email: expect.any(String),
+          period: "yearly",
+          subscriptionId: "sub_bob",
+        },
+      ],
+    ]);
+  });
   test("active → Pro; replays (also concurrent) are idempotent", async () => {
     expect((await plan("bob")).tier).toBe("free");
     const raw = subscriptionEvent("subscription.active");
@@ -1064,6 +1090,18 @@ describe("billing endpoints", () => {
           pendingStems: "vocals,drums",
         },
       },
+    ]);
+    expect(businessEvents).toEqual([
+      [
+        "checkout",
+        {
+          userId: "bob",
+          email: testUser("bob").email,
+          period: "yearly",
+          pendingSong: true,
+          returning: false,
+        },
+      ],
     ]);
     expect(
       (await request("/billing/checkout", "POST", { period: "monthly" }, "bob"))
@@ -1503,6 +1541,23 @@ describe("songs, authentication and sweeper", () => {
       (
         await request(`/songs/${id}/project`, "PATCH", {
           mixer: { invalid: { gain: 1, muted: false, soloed: false, pan: 0 } },
+        })
+      ).status,
+    ).toBe(400);
+    // The studio fader tops out near +5.8 dB (gain ≈ 1.95); boosts must save.
+    expect(
+      (
+        await request(`/songs/${id}/project`, "PATCH", {
+          mixer: {
+            drums: { gain: 1.953125, muted: false, soloed: false, pan: 0 },
+          },
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await request(`/songs/${id}/project`, "PATCH", {
+          mixer: { drums: { gain: 2.5, muted: false, soloed: false, pan: 0 } },
         })
       ).status,
     ).toBe(400);
