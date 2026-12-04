@@ -19,6 +19,9 @@ export function initMonitoring(config: {
     environment: config.production ? "production" : "development",
     // Errors only; no request tracing (keeps the free quota for errors).
     tracesSampleRate: 0,
+    // Never read request bodies: capturing one locks the body stream in Bun, so the
+    // raw-body routes (Modal callback, Dodo webhook) failed with "ReadableStream is locked".
+    integrations: [Sentry.bunServerIntegration({ maxRequestBodySize: "none" })],
     beforeSend(event) {
       // Never ship cookies, auth headers or request bodies.
       if (event.request) {
