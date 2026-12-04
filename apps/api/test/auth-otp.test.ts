@@ -46,7 +46,12 @@ test("one sign-in email carries a link and a 6-digit code; the code signs in", a
     BETTER_AUTH_SECRET: "test-auth-secret-with-at-least-32-characters",
     CALLBACK_SECRET: "test-callback-secret",
   });
-  const auth = createAuth(connection.db, env),
+  const signups: { email: string; method: string }[] = [];
+  const auth = createAuth(connection.db, env, {
+      checkoutCreated() {},
+      subscriptionChanged() {},
+      userSignedUp: ({ email, method }) => signups.push({ email, method }),
+    }),
     { mail, restore } = captureMail();
   try {
     const sent = await auth.handler(
@@ -68,6 +73,9 @@ test("one sign-in email carries a link and a 6-digit code; the code signs in", a
     );
     expect(ok.status).toBe(200);
     expect(ok.headers.getSetCookie().join(";")).toContain("better-auth.session_token=");
+
+    // The new account fires exactly one signup alert.
+    expect(signups).toEqual([{ email: "otp@example.test", method: "Email code" }]);
 
     // The code is single-use.
     const reuse = await auth.handler(

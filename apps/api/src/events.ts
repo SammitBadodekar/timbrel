@@ -1,6 +1,6 @@
 /**
- * Business events leaving the API: a Slack ping for every checkout and paid
- * subscription, plus server-side PostHog events so funnels stay accurate when
+ * Business events leaving the API: a Slack ping for every signup, checkout and
+ * paid subscription, plus server-side PostHog events so funnels stay accurate when
  * a browser blocks analytics. Each sink is optional (unset env → no-op), and
  * nothing here may slow down or fail the request that triggered it.
  */
@@ -22,13 +22,21 @@ export interface SubscriptionInfo {
   period: BillingPeriod;
   subscriptionId: string;
 }
+export interface SignupInfo {
+  userId: string;
+  email: string;
+  /** How the account was created: "Google", "Email code", "Magic link". */
+  method: string;
+}
 export interface Events {
   checkoutCreated(info: CheckoutInfo): void;
   subscriptionChanged(info: SubscriptionInfo): void;
+  userSignedUp(info: SignupInfo): void;
 }
 export const noEvents: Events = {
   checkoutCreated() {},
   subscriptionChanged() {},
+  userSignedUp() {},
 };
 
 const TIMEOUT_MS = 5000;
@@ -72,16 +80,18 @@ export function createEvents(config: {
   );
   const test =
     config.environment && config.environment !== "live_mode" ? " [TEST]" : "";
-  const slack = (text: string, fields: [string, string][]) => {
+  // `billing` labels Dodo test-mode payments; signups are always real accounts.
+  const slack = (text: string, fields: [string, string][], billing = true) => {
     if (!slackWebhookUrl) return;
+    const label = billing ? test : "";
     void post(
       slackWebhookUrl,
       {
-        text: `${text}${test}`,
+        text: `${text}${label}`,
         blocks: [
           {
             type: "section",
-            text: { type: "mrkdwn", text: `*${text}${test}*` },
+            text: { type: "mrkdwn", text: `*${text}${label}*` },
           },
           {
             type: "section",
@@ -114,6 +124,16 @@ export function createEvents(config: {
     );
   };
   return {
+    userSignedUp(info) {
+      slack(
+        ":wave: New Timbrel signup",
+        [
+          ["Email", info.email],
+          ["Via", info.method],
+        ],
+        false,
+      );
+    },
     checkoutCreated(info) {
       slack(":shopping_trolley: Timbrel checkout started", [
         ["Email", info.email],

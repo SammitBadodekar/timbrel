@@ -47,6 +47,19 @@ describe("business events", () => {
       properties: { period: "yearly", price_usd: 24.99, pending_song: true },
     });
   });
+  test("a signup pings Slack, never labelled as a test payment", async () => {
+    const calls = captureFetch();
+    createEvents({
+      slackWebhookUrl: "https://hooks.slack.test/x",
+      environment: "test_mode",
+    }).userSignedUp({ userId: "u1", email: "fan@example.test", method: "Google" });
+    await settle();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.body.text).toBe(":wave: New Timbrel signup");
+    const fields = JSON.stringify(calls[0]!.body.blocks);
+    expect(fields).toContain("fan@example.test");
+    expect(fields).toContain("Google");
+  });
   test("test-mode checkouts are labelled; unset sinks send nothing", async () => {
     const calls = captureFetch();
     createEvents({

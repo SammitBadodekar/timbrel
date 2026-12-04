@@ -40,20 +40,21 @@ export function createProductionDeps() {
       })
     : null;
   const modalPool = createModalPool(env.modalBackends);
+  const events = createEvents({
+    slackWebhookUrl: env.slackWebhookUrl,
+    posthogKey: env.posthogKey,
+    posthogHost: env.posthogHost,
+    environment: env.dodoEnvironment,
+  });
   const deps: Dependencies = {
     db,
     publicUrl: env.publicUrl,
     monthlyAllowance: env.monthlyAllowance,
     callbackSecret: env.callbackSecret,
     dodoWebhookSecret: env.dodoWebhookSecret,
-    events: createEvents({
-      slackWebhookUrl: env.slackWebhookUrl,
-      posthogKey: env.posthogKey,
-      posthogHost: env.posthogHost,
-      environment: env.dodoEnvironment,
-    }),
+    events,
     reportError,
-    auth: createAuth(db, env),
+    auth: createAuth(db, env, events),
     storage: {
       presignPut: (key, mime) => ({
         url: storage().presign(key, {

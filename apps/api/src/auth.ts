@@ -4,6 +4,7 @@ import { emailOTP, magicLink } from "better-auth/plugins";
 import type { Database } from "./db";
 import * as schema from "./db/schema";
 import type { Env } from "./env";
+import type { Events } from "./events";
 
 /** Codes and links share one lifetime so the email states a single expiry. */
 const SIGN_IN_TTL_SECONDS = 300;
@@ -47,7 +48,16 @@ async function sendSignInEmail(
   if (!response.ok) throw new Error(`Resend failed (${response.status})`);
 }
 
-export function createAuth(db: Database, env: Env) {
+/** Which sign-in created the account, from the better-auth endpoint path. */
+function signupMethod(path: string | undefined) {
+  if (!path) return "Unknown";
+  if (path.startsWith("/callback")) return "Google";
+  if (path.includes("email-otp")) return "Email code";
+  if (path.includes("magic-link")) return "Magic link";
+  return path;
+}
+
+export function createAuth(db: Database, env: Env, events?: Events) {
   /*
    * One email, two ways in: POST /sign-in/magic-link mints the link (magicLink
    * plugin) and, inside sendMagicLink, a 6-digit sign-in code through the
@@ -63,6 +73,23 @@ export function createAuth(db: Database, env: Env) {
     baseURL: env.betterAuthUrl,
     basePath: "/api/auth",
     trustedOrigins: [env.publicUrl],
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user, ctx) => {
+            try {
+              events?.userSignedUp({
+                userId: user.id,
+                email: user.email,
+                method: signupMethod(ctx?.path),
+              });
+            } catch {
+              // An alert must never fail the sign-up.
+            }
+          },
+        },
+      },
+    },
     socialProviders:
       env.googleId && env.googleSecret
         ? { google: { clientId: env.googleId, clientSecret: env.googleSecret } }

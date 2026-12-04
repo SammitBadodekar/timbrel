@@ -136,6 +136,7 @@ beforeAll(async () => {
       checkoutCreated: (info) => businessEvents.push(["checkout", info]),
       subscriptionChanged: (info) =>
         businessEvents.push(["subscription", info]),
+      userSignedUp: (info) => businessEvents.push(["signup", info]),
     },
     monthlyAllowance: ALLOWANCE,
     fetch: async () => {
