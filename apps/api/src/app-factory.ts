@@ -173,6 +173,13 @@ export function createApp(
           features: { linkImport: !!importer?.enabled },
         }))
         .get("/songs", ({ user }) => service.listSongs(user.id))
+        // Server-Sent Events: `song` (SongSummary) on any change to one of
+        // the user's songs/jobs, `analysis` ({songId}) when analysis lands.
+        .get("/events", ({ user, request, server }) => {
+          // Bun closes connections idle for 10 s; heartbeats come every 15 s.
+          server?.timeout(request, 0);
+          return service.live.stream(user.id, request.signal);
+        })
         .post("/songs", ({ user, body }) => service.createSong(user.id, body), {
           body: songInput,
         })

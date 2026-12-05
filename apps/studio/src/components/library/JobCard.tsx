@@ -4,6 +4,7 @@ import { Hourglass, LoaderCircle } from "lucide-react";
 import { STEM_LABELS, type StemKind } from "@core/stems";
 import type { SongSummary } from "../../lib/api-types";
 import { songQuery } from "../../lib/queries";
+import { useLive } from "../../lib/live";
 import { stemColor } from "../../lib/stemColors";
 import { SongCover } from "../covers/SongCover";
 import { byMixerOrder, mixerRank } from "../covers/generate";
@@ -18,7 +19,7 @@ const SETTLED = {
 };
 
 /**
- * Polls one in-flight song (separating, or importing from a link) and reports
+ * Follows one in-flight song (separating, or importing from a link) and reports
  * when it settles: ready / failed, or uploaded / import_failed for imports.
  */
 function useLiveSong(
@@ -28,11 +29,13 @@ function useLiveSong(
   const polling = base.status === "processing" || base.status === "importing";
   const done =
     base.status === "importing" ? SETTLED.importing : SETTLED.processing;
+  // Live events update this query; polling only while the stream is down.
+  const live = useLive((s) => s.connected);
   const { data } = useQuery({
     ...songQuery(base.id),
     enabled: polling,
     refetchInterval: (q) =>
-      done.has(q.state.data?.song.status ?? "") ? false : 2000,
+      live || done.has(q.state.data?.song.status ?? "") ? false : 2000,
   });
   const song = data?.song || base;
   const settled = useRef(false),

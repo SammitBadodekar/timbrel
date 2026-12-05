@@ -211,6 +211,12 @@ export const separations = pgTable(
     modalCallId: text("modal_call_id"),
     result: jsonb("result").$type<SeparationResult>(),
     analysis: jsonb("analysis").$type<SongAnalysis>(),
+    /**
+     * Set when a `done` callback said the full analysis (key, chords,
+     * sections) is still coming; cleared by the `analysis` callback or after
+     * ANALYSIS_TIMEOUT_MS by the sweeper. Null = nothing pending.
+     */
+    analysisPendingSince: time("analysis_pending_since"),
     createdAt: time("created_at").notNull().defaultNow(),
     updatedAt: time("updated_at").notNull().defaultNow(),
   },

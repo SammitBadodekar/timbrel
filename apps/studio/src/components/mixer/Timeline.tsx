@@ -300,10 +300,13 @@ export function SectionsRow({
   analysis,
   map,
   duration,
+  pending = false,
 }: {
   analysis: SongAnalysis | null;
   map: BeatMap;
   duration: number;
+  /** Analysis still on its way (stems before analysis). */
+  pending?: boolean;
 }) {
   const v = useWindow();
   const loop = useStudioStore((s) => s.project.loops[0]);
@@ -372,6 +375,10 @@ export function SectionsRow({
               </button>
             );
           })
+        ) : pending ? (
+          <span className="mx-row-empty" data-pending>
+            Finding chords and sections…
+          </span>
         ) : (
           <span className="mx-row-empty">
             Sections weren’t detected. Drag the bar ruler to make a loop.
@@ -404,8 +411,11 @@ export function ChordsRow({
   semitones,
   preferFlats,
   duration,
+  pending = false,
 }: {
   analysis: SongAnalysis | null;
+  /** Analysis still on its way (stems before analysis). */
+  pending?: boolean;
   semitones: number;
   preferFlats: boolean;
   duration: number;
@@ -463,7 +473,11 @@ export function ChordsRow({
 
   let content: React.ReactNode;
   if (!chords.length)
-    content = <span className="mx-row-empty">Chords weren’t detected in this song.</span>;
+    content = pending ? (
+      <span className="mx-row-empty" data-pending aria-hidden="true" />
+    ) : (
+      <span className="mx-row-empty">Chords weren’t detected in this song.</span>
+    );
   else if (summary) {
     const current = chords[cur];
     let nextIdx = cur + 1;

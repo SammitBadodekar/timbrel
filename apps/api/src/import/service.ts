@@ -203,6 +203,7 @@ export class LinkImporter {
       throw error;
     }
     this.enqueue(id, userId, link);
+    await this.service.publishSong(id);
     const song = await this.service.ownedSong(id, userId);
     return { song: await this.service.summary(song) };
   }
@@ -233,6 +234,7 @@ export class LinkImporter {
       throw error;
     }
     this.enqueue(id, userId, link);
+    await this.service.publishSong(id);
     return {
       song: await this.service.summary(
         await this.service.ownedSong(id, userId),
@@ -265,6 +267,7 @@ export class LinkImporter {
         ),
       )
       .returning({ id: songs.id });
+    if (rows.length) await this.service.publishSong(id);
     return rows.length > 0;
   }
 

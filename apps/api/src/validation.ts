@@ -47,7 +47,14 @@ export const callbackSchema = t.Union([
     progress: finite({ minimum: 0, maximum: 1 }),
     message: t.String({ maxLength: 4096 }),
   }),
-  t.Object({ type: t.Literal("done"), result, analysis }),
+  t.Object({
+    type: t.Literal("done"),
+    result,
+    analysis: t.Nullable(analysis),
+    /** The full analysis follows in an `analysis` callback. */
+    analysisPending: t.Optional(t.Boolean()),
+  }),
+  t.Object({ type: t.Literal("analysis"), analysis }),
   t.Object({
     type: t.Literal("error"),
     message: t.String({ maxLength: 4096 }),

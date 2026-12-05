@@ -1,0 +1,1 @@
+ALTER TABLE "separations" ADD COLUMN "analysis_pending_since" timestamp with time zone;

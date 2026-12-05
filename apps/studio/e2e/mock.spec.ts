@@ -73,6 +73,9 @@ test("Guitarist upload, audio practice, persistence, exports and plan upgrade", 
   await page.getByRole("button", { name: /^Separate 6 stems · 1 song/ }).click();
   await expect(page.locator(".job-progress")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  // An accepted split opens the mixer right away; follow progress from the Library.
+  await expect(page).toHaveURL(/\/songs\//);
+  await page.getByRole("link", { name: "Back to library" }).first().click();
   await page.screenshot({ path: join(screenshots, "05-upload-progress.png") });
   const title = page.getByRole("link", {
     name: "Guitar practice",

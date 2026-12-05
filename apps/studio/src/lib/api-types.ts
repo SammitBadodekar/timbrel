@@ -86,12 +86,17 @@ export interface ProjectState {
 export interface SongDetail {
   song: SongSummary;
   project: ProjectState;
+  /** Null, or partial (bpm and beats only) while `analysisPending`. */
   analysis: SongAnalysis | null;
+  /** Stems are ready; key, chords and sections are still being found. */
+  analysisPending?: boolean;
   result: SeparationResult | null;
   files: {
     peaks: string;
     stems: Partial<Record<StemKind, { stream: string; flac: string }>>;
   } | null;
+  /** Signed GET of the uploaded file: playable while the stems are made. */
+  original?: { url: string; mime: string } | null;
 }
 export type ArtworkType = "image/jpeg" | "image/png" | "image/webp";
 export interface NewSong {

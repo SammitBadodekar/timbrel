@@ -6,7 +6,8 @@ import { ArrowDownUp, ChevronDown, Search, Trash2 } from "lucide-react";
 import { MAX_SONG_SECONDS, MAX_UPLOAD_BYTES } from "@core/web";
 import type { StemKind } from "@core/stems";
 import type { ArtworkType, NewSong, PlanState, SongSummary } from "../lib/api-types";
-import { feedbackSound, flyJob } from "../lib/feedback";
+import { useNavigate } from "@tanstack/react-router";
+import { feedbackSound } from "../lib/feedback";
 import { allowanceError, api, ApiError, uploadArtwork, uploadFile } from "../lib/api";
 import { meQuery, songsQuery, queryClient } from "../lib/queries";
 import { openPaywall, PaywallError, isPaywallError } from "../lib/billing";
@@ -81,6 +82,10 @@ function inViewport(el: Element) {
 export default function Library() {
   const { data, isPending, error } = useQuery(songsQuery),
     { data: me } = useQuery(meQuery);
+  const navigate = useNavigate();
+  /** The original plays in the mixer while its stems are being made. */
+  const openMixer = (songId: string) =>
+    void navigate({ to: "/songs/$songId", params: { songId } });
   const input = useRef<HTMLInputElement>(null),
     searchInput = useRef<HTMLInputElement>(null),
     grid = useRef<HTMLDivElement>(null);
@@ -219,15 +224,11 @@ export default function Library() {
   }
 
   async function separate(stems: StemKind[]) {
-    const trigger =
-      document
-        .querySelector("[data-slot=dialog-content] button:disabled")
-        ?.getBoundingClientRect() || null;
     if (target) {
       // Existing upload ("Not separated"): no file to send, just start the job.
       await startSplit(target, stems);
       await queryClient.invalidateQueries({ queryKey: ["songs"] });
-      flyJob(trigger, target.id);
+      openMixer(target.id);
       return;
     }
     if (!metadata || !file) return;
@@ -242,6 +243,7 @@ export default function Library() {
       pendingSongId.current = null;
       await queryClient.invalidateQueries({ queryKey: ["songs"] });
       await queryClient.invalidateQueries({ queryKey: ["me"] });
+      openMixer(created.song.id);
       return;
     }
     pendingSongId.current = created.song.id;
@@ -278,8 +280,8 @@ export default function Library() {
       }
       await startSplit(created.song, stems);
       await queryClient.invalidateQueries({ queryKey: ["songs"] });
-      flyJob(trigger, id);
       pendingSongId.current = null;
+      openMixer(id);
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") {
         // Cancelled while uploading: nothing was used; drop the row.

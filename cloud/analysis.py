@@ -244,7 +244,31 @@ def _sections(features, edges, downbeats, duration):
     return result
 
 
-def analyse(mix, sources, sr, *, beat_model=None) -> dict:
+def beat_analysis(mix, sr, *, beat_model=None) -> dict:
+    """Tempo and beat grid from the original mix alone (no stems needed).
+
+    The web worker runs this on the GPU while separation runs, so the first
+    (``analysisPending``) result already carries bpm, beats and downbeats.
+    """
+    result = {"version": 1, "bpm": None, "key": None, "beatTimes": [], "downbeatTimes": [], "chords": [], "sections": []}
+    try:
+        y = _mono(mix)
+        if not isinstance(sr, (int, np.integer)) or sr <= 0 or len(y) < max(32, sr // 10) or not np.any(y):
+            return result
+        beats, downbeats = _beats(y, sr, beat_model)
+        duration = len(y) / sr
+        beats, downbeats = _times(beats, duration), _times(downbeats, duration)
+        result["beatTimes"], result["downbeatTimes"] = beats.tolist(), downbeats.tolist()
+        if len(beats) >= 2:
+            ibi = float(np.median(np.diff(beats)))
+            result["bpm"] = round(60 / ibi, 2) if ibi > 0 else None
+    except Exception:
+        LOG.warning("Beat detection unavailable", exc_info=True)
+    return result
+
+
+def analyse(mix, sources, sr, *, beat_model=None, beats=None) -> dict:
+    """Full analysis. ``beats`` (a ``beat_analysis`` result) skips beat tracking."""
     result = {"version": 1, "bpm": None, "key": None, "beatTimes": [], "downbeatTimes": [], "chords": [], "sections": []}
     try:
         y = _mono(mix)
@@ -255,7 +279,10 @@ def analyse(mix, sources, sr, *, beat_model=None) -> dict:
     except Exception:
         return result
     try:
-        beats, downbeats = _beats(y, sr, beat_model)
+        if beats is not None:
+            beats, downbeats = beats.get("beatTimes") or [], beats.get("downbeatTimes") or []
+        else:
+            beats, downbeats = _beats(y, sr, beat_model)
         beats, downbeats = _times(beats, duration), _times(downbeats, duration)
         result["beatTimes"], result["downbeatTimes"] = beats.tolist(), downbeats.tolist()
         if len(beats) >= 2:

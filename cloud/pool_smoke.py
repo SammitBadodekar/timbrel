@@ -25,7 +25,7 @@ import modal
 
 audio, stems = sys.argv[1], sys.argv[2:] or ["vocals", "drums", "bass"]
 secret = os.environ["CALLBACK_SECRET"].encode()
-events, done = [], threading.Event()
+events, done, analysed = [], threading.Event(), threading.Event()
 t0 = time.time()
 
 
@@ -42,6 +42,8 @@ class Hook(BaseHTTPRequestHandler):
               f"{event.get('stage', '')} {event.get('progress', '')} {event.get('message', '')}", flush=True)
         if kind in ("done", "error"):
             done.set()
+        if kind in ("analysis", "error"):
+            analysed.set()
         self.send_response(200 if ok else 401)
         self.end_headers()
         self.wfile.write(b"{}")
@@ -78,11 +80,18 @@ try:
     t0 = time.time()
     print("submitted", stems, flush=True)
     result = separator.run.remote(payload)
-    print(f"[{time.time() - t0:6.1f}s] GPU call returned {result}", flush=True)
+    gpu_returned = round(time.time() - t0, 1)
+    print(f"[{gpu_returned:6.1f}s] GPU call returned {result}", flush=True)
     if not done.wait(900):
         print("TIMEOUT waiting for done callback")
     final = next((e for _, _, e in events if e.get("type") in ("done", "error")), None)
     print(json.dumps(final, indent=1)[:4000] if final else "no final event")
+    # Split worker: chords/key/sections and FLAC exports follow done.
+    if final and final.get("analysisPending") and not analysed.wait(300):
+        print("TIMEOUT waiting for analysis callback")
+    time.sleep(8)  # let FLAC uploads land before listing
+    marks = {e.get("type"): t for t, _, e in events if e.get("type") != "progress"}
+    print("TIMELINE", json.dumps({**marks, "gpuReturned": gpu_returned}))
     listing = s3.list_objects_v2(Bucket=bucket, Prefix=prefix + "/").get("Contents", [])
     for obj in listing:
         print(f"  {obj['Size']:>10}  {obj['Key'][len(prefix) + 1:]}")

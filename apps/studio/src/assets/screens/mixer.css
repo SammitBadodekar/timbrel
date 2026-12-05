@@ -2736,3 +2736,64 @@ button.mx-step-value:hover {
     height: 46px;
   }
 }
+
+/* Stems on the way: original lane, pending stem lanes, inline failure. */
+.mx-strip-status {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--tb-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mx-lane[data-pending] .mx-lane-wave {
+  cursor: default;
+}
+.mx-skel-wave {
+  position: absolute;
+  inset: 22% 8px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--hue, var(--tb-off-20)) 16%, transparent),
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: mx-skel-sweep 1.6s linear infinite;
+}
+@keyframes mx-skel-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+.mx-row-empty[data-pending] {
+  color: var(--tb-text-3);
+  animation: mx-breathe 1.4s ease-in-out infinite alternate;
+}
+.mx-lane-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  font-size: 13px;
+  color: var(--tb-text-2);
+  border-bottom: 1px solid var(--mx-line);
+}
+.mx-lane-note p {
+  margin: 0;
+}
+.mx-lane-note-error {
+  color: var(--tb-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mx-skel-wave,
+  .mx-row-empty[data-pending] {
+    animation: none;
+  }
+}

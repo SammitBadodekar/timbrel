@@ -314,124 +314,137 @@ class WebJobTest(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate_web_job({**self.payload, **change})
 
-    def test_full_job_completes_playback_before_flac_exports(self):
+    def _job_env(self, client, callbacks, extra=()):
+        from contextlib import ExitStack
+        stack = ExitStack()
+        for item in [patch.dict(os.environ, {'R2_BUCKET': 'test', 'CALLBACK_SECRET': 'secret'}),
+                     patch('cloud.web_job.r2_client', return_value=client), patch('cloud.web_job.transfer_config', return_value=Mock()),
+                     patch('cloud.web_job.Callbacks.send', lambda self, value, retries=5: callbacks.append(value)), *extra]:
+            stack.enter_context(item)
+        return stack
+
+    def _client(self, mix, uploads, lock=None, on_upload=None):
+        import soundfile as sf
+        client = Mock()
+        client.head_object.return_value = {'ContentLength': 1000}
+        client.download_file.side_effect = lambda bucket, key, path, **kw: sf.write(path, mix.T, 44100, format='WAV', subtype='FLOAT')
+
+        def upload(path, bucket, key, ExtraArgs, Config):
+            if on_upload:
+                on_upload(key)
+            uploads[key] = (Path(path).read_bytes(), ExtraArgs['ContentType'])
+        client.upload_file.side_effect = upload
+        return client
+
+    def test_stems_play_before_analysis_and_flac_exports(self):
         import soundfile as sf
 
         uploads, callbacks = {}, []
-        done_sent = threading.Event()
-        lock = threading.Lock()
         mix = np.stack([np.sin(np.arange(8820) * .1) * .4] * 2).astype(np.float32)
-        sources, gain = complete_mix(mix, {'piano': mix * .25})
-        analysis = {'version': 1, 'bpm': None, 'key': None, 'beatTimes': [], 'downbeatTimes': [], 'chords': [], 'sections': []}
+        beats = {'version': 1, 'bpm': 120.0, 'key': None, 'beatTimes': [0.0, .5], 'downbeatTimes': [0.0], 'chords': [], 'sections': []}
+        full = {**beats, 'key': 'A minor', 'chords': [{'startSec': 0, 'endSec': .2, 'label': 'Am'}], 'sections': [{'startSec': 0, 'endSec': .2, 'label': 'A'}]}
+        seen = {}
 
-        def upload(path, bucket, key, ExtraArgs, Config):
+        def on_upload(key):
             if '/flac/' in key:
-                self.assertTrue(done_sent.wait(5))
-            with lock:
-                uploads[key] = (Path(path).read_bytes(), ExtraArgs['ContentType'])
+                self.assertTrue(any(c['type'] == 'done' for c in callbacks), 'FLAC uploads must follow done')
 
-        def callback(self, value, retries=5):
-            if value['type'] == 'done':
-                self_test.assertEqual(len(uploads), 5)
-                self_test.assertEqual(next(reversed(uploads)), self_test.payload['outputPrefix'] + '/result.json')
-            callbacks.append(value)
-            if value['type'] == 'done':
-                done_sent.set()
+        def analyse(mix_arg, sources, sr, beat_model=None, beats=None):
+            seen['beats'] = beats
+            return full
 
-        self_test = self
-        client = Mock()
-        client.head_object.return_value = {'ContentLength': 1000}
-        client.download_file.side_effect = lambda bucket, key, path: sf.write(path, mix.T, 44100, format='WAV', subtype='FLOAT')
-        client.upload_file.side_effect = upload
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'R2_BUCKET': 'test', 'CALLBACK_SECRET': 'secret'}), \
-                patch('cloud.web_job.r2_client', return_value=client), patch('cloud.web_job.transfer_config', return_value=Mock()), patch('cloud.web_job.Callbacks.send', callback), \
-                patch('cloud.engine.separate_decoded', return_value=(sources, 44100, mix, gain)), patch('cloud.analysis.analyse', return_value=analysis):
-            result = run_web_job(self.payload, tmp, object(), object())
-            self.assertEqual(result['stems'], ['piano', 'other'])
-            keys = [key.removeprefix(self.payload['outputPrefix'] + '/') for key in uploads]
-            self.assertLess(max(keys.index('stream/piano.webm'), keys.index('stream/other.webm'), keys.index('peaks.json')), min(keys.index('flac/piano.flac'), keys.index('flac/other.flac')))
-            for kind in sources:
+        client = self._client(mix, uploads, on_upload=on_upload)
+        with tempfile.TemporaryDirectory() as tmp, self._job_env(client, callbacks, [
+                patch('cloud.engine.separate_decoded', return_value=({'piano': mix * .25}, 44100, mix, 1.0)),
+                patch('cloud.analysis.beat_analysis', return_value=beats), patch('cloud.analysis.analyse', analyse)]):
+            analysis = run_web_job(self.payload, tmp, object(), object())
+            kinds = [c['type'] for c in callbacks if c['type'] != 'progress']
+            self.assertEqual(kinds, ['done', 'analysis'])
+            done = next(c for c in callbacks if c['type'] == 'done')
+            self.assertTrue(done['analysisPending'])
+            self.assertEqual(done['analysis'], beats)
+            self.assertEqual(done['result']['stems'], ['piano', 'other'])
+            self.assertEqual(callbacks[-1], {'type': 'analysis', 'analysis': full})
+            self.assertEqual(analysis, full)
+            self.assertEqual(seen['beats'], beats)  # the GPU beat grid is reused, not recomputed
+            prefix = self.payload['outputPrefix'] + '/'
+            for kind in ('piano', 'other'):
+                self.assertEqual(uploads[prefix + f'stream/{kind}.webm'][1], 'audio/webm')
                 self.assertEqual(sf.info(Path(tmp) / f'{kind}.flac').subtype, 'PCM_24')
-                probe = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_name,channels', '-of', 'json', str(Path(tmp) / f'{kind}.webm')], capture_output=True, text=True, check=True)
-                self.assertEqual(json.loads(probe.stdout)['streams'][0], {'codec_name': 'opus', 'channels': 2})
-            manifest = json.loads(uploads[self.payload['outputPrefix'] + '/result.json'][0])
-            self.assertEqual(manifest, result)
-            self.assertEqual(callbacks[-1]['type'], 'done')
-            self.assertEqual(callbacks[-1]['analysis'], analysis)
-            # FLACs are the GPU-to-CPU handoff, so they are encoded before done;
-            # only their uploads follow playback readiness.
-            self.assertGreater(callbacks[-1]['result']['timings']['encodeFlac'], 0)
-            self.assertEqual(callbacks[-1]['result']['timings']['uploadFlac'], 0)
-            self.assertGreaterEqual(result['timings']['uploadFlac'], 0)
-            self.assertTrue(all(self.payload['outputPrefix'] + f'/flac/{kind}.flac' in uploads for kind in sources))
-            self.assertEqual(set(result['timings']), {'download', 'decode', 'separate', 'analyse', 'encodeStream', 'uploadStream', 'encodeFlac', 'uploadFlac'})
-            self.assertEqual(len(json.loads(uploads[self.payload['outputPrefix'] + '/peaks.json'][0])['stems']['piano']), 2000)
+                self.assertIn(prefix + f'flac/{kind}.flac', uploads)
+            self.assertEqual(json.loads(uploads[prefix + 'analysis.json'][0]), full)
+            manifest = json.loads(uploads[prefix + 'result.json'][0])
+            self.assertIn('uploadFlac', manifest['timings'])
+            self.assertEqual(manifest['timings']['parts'], 1)
+            self.assertEqual(len(json.loads(uploads[prefix + 'peaks.json'][0])['stems']['piano']), 2000)
 
-    def test_flac_failure_after_done_keeps_playable_job_successful(self):
-        uploads, callbacks = [], []
-        mix = np.zeros((2, 8820), dtype=np.float32)
-        sources = {"piano": mix, "other": mix}
-        client = Mock()
-        client.head_object.return_value = {"ContentLength": 10}
-        client.download_file.side_effect = lambda bucket, key, path: Path(path).write_bytes(b"test audio")
-        def upload(path, bucket, key, **kwargs):
-            if "/flac/" in key:
-                raise OSError("export failed")
-            uploads.append(key)
+    def test_analysis_and_flac_failures_after_done_never_fail_the_song(self):
+        uploads, callbacks = {}, []
+        mix = np.stack([np.sin(np.arange(8820) * .1) * .4] * 2).astype(np.float32)
+        beats = {'version': 1, 'bpm': None, 'key': None, 'beatTimes': [], 'downbeatTimes': [], 'chords': [], 'sections': []}
 
-        client.upload_file.side_effect = upload
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"R2_BUCKET": "test", "CALLBACK_SECRET": "secret"}), \
-                patch("cloud.web_job.r2_client", return_value=client), patch("cloud.web_job.transfer_config"), \
-                patch("cloud.engine.decode_file", return_value=(mix, 44100)), \
-                patch("cloud.engine.separate_decoded", return_value=(sources, 44100, mix, 1)), \
-                patch("cloud.analysis.analyse", return_value={"version": 1}), patch("cloud.web_job.encode_stream"), \
-                patch("cloud.web_job.Callbacks.send", lambda self, value, retries=5: callbacks.append(value)), \
-                self.assertLogs("cloud.web_job", level="ERROR"):
-            result = run_web_job(self.payload, tmp, object(), object())
-        self.assertEqual([value["type"] for value in callbacks if value["type"] != "progress"], ["done"])
-        self.assertIn(self.payload["outputPrefix"] + "/result.json", uploads)
-        self.assertEqual(result["stems"], ["piano", "other"])
+        def on_upload(key):
+            if '/flac/' in key:
+                raise OSError('export failed')
 
-    def test_split_handoff_rebuilds_mix_and_finisher_failures_refund(self):
-        import soundfile as sf
-        from cloud.web_job import finish_web_job, separate_web_job
+        client = self._client(mix, uploads, on_upload=on_upload)
+        with tempfile.TemporaryDirectory() as tmp, self._job_env(client, callbacks, [
+                patch('cloud.engine.separate_decoded', return_value=({'piano': mix * .25}, 44100, mix, 1.0)),
+                patch('cloud.analysis.beat_analysis', return_value=beats),
+                patch('cloud.analysis.analyse', side_effect=RuntimeError('librosa exploded')),
+                patch('cloud.web_job.encode_stream', lambda path, values, sr: Path(path).write_bytes(b'opus')),
+                self.assertLogs('cloud.web_job', level='ERROR')]):
+            run_web_job(self.payload, tmp, object(), object())
+        self.assertEqual([c['type'] for c in callbacks if c['type'] != 'progress'], ['done', 'analysis'])
+        self.assertEqual(callbacks[-1]['analysis'], beats)  # beats-only, so the studio stops waiting
 
-        mix = np.stack([np.sin(np.arange(8820) * .05) * .5, np.cos(np.arange(8820) * .03) * .4]).astype(np.float32)
-        sources, gain = complete_mix(mix, {'piano': mix * .6})
-        seen, callbacks = {}, []
-        client = Mock()
-        client.head_object.return_value = {'ContentLength': 1000}
-        client.download_file.side_effect = lambda bucket, key, path: sf.write(path, mix.T, 44100, format='WAV', subtype='FLOAT')
+    def test_split_job_stitches_segments_and_recovers_a_lost_one(self):
+        from cloud.web_job import publish_web_job, separate_segment
 
-        def analyse(mix_arg, sources_arg, sr, beat_model=None):
-            seen['mix'] = mix_arg
-            return {'version': 1}
+        sr = 44100
+        n = sr * 4 + 77
+        rng = np.random.default_rng(3)
+        mix = (rng.standard_normal((2, n)) * .2).astype(np.float32)
 
-        common = [patch.dict(os.environ, {'R2_BUCKET': 'test', 'CALLBACK_SECRET': 'secret'}),
-                  patch('cloud.web_job.r2_client', return_value=client), patch('cloud.web_job.transfer_config'),
-                  patch('cloud.web_job.Callbacks.send', lambda self, value, retries=5: callbacks.append(value))]
-        with tempfile.TemporaryDirectory() as gpu_tmp:
-            folder = Path(gpu_tmp) / 'sep1'
-            with common[0], common[1], common[2], common[3], \
-                    patch('cloud.engine.separate_decoded', return_value=(sources, 44100, mix, gain)):
-                handoff = separate_web_job(self.payload, folder, object())
-            self.assertEqual(handoff['stems'], ['piano', 'other'])
-            self.assertTrue((folder / 'handoff.json').is_file())
-            self.assertFalse((folder / 'input.audio').exists())
-            self.assertFalse(any(value['type'] == 'done' for value in callbacks))
-            with common[0], common[1], common[2], common[3], patch('cloud.analysis.analyse', analyse), \
-                    patch('cloud.web_job.encode_stream', lambda path, values, sr: Path(path).write_bytes(b'opus')):
-                result = finish_web_job(folder, object())
-            np.testing.assert_allclose(seen['mix'], mix, atol=1e-5)  # 24-bit FLAC round trip
-            self.assertEqual(result['stems'], ['piano', 'other'])
-            self.assertEqual([value['type'] for value in callbacks if value['type'] != 'progress'], ['done'])
-            callbacks.clear()
-            client.upload_file.side_effect = OSError('R2 down')
-            with common[0], common[1], common[2], common[3], patch('cloud.analysis.analyse', analyse), \
-                    patch('cloud.web_job.encode_stream', lambda path, values, sr: Path(path).write_bytes(b'opus')), \
-                    self.assertLogs('cloud.web_job', level='ERROR'), self.assertRaises(RuntimeError):
-                finish_web_job(folder, object())
-            self.assertEqual(callbacks[-1]['type'], 'error')
+        def fake_separate(mix_arg, sr_arg, stems, report, **kwargs):
+            self.assertFalse(kwargs['complete'])
+            return {'piano': mix_arg * .25}, sr_arg, mix_arg, 1.0
+
+        for lose in (False, True):
+            uploads, callbacks, calls = {}, [], []
+
+            def runner(mix_bytes, channels, sr_arg, stems):
+                calls.append(len(mix_bytes))
+                if lose and len(calls) == 1:
+                    raise RuntimeError('container lost')
+                return separate_segment(mix_bytes, channels, sr_arg, stems, object())
+
+            client = self._client(mix, uploads)
+            extra = [patch('cloud.engine.separate_decoded', fake_separate),
+                     patch('cloud.analysis.beat_analysis', return_value={'version': 1, 'beatTimes': []}),
+                     patch('cloud.web_job.encode_stream', lambda path, values, sr: Path(path).write_bytes(b'opus'))]
+            if lose:
+                extra.append(self.assertLogs('cloud.web_job', level='ERROR'))
+            with self.subTest(lose=lose), tempfile.TemporaryDirectory() as tmp, self._job_env(client, callbacks, extra):
+                import soundfile as sf
+                handoff = publish_web_job(self.payload, Path(tmp) / 'sep1', object(), object(), parts=lambda seconds: 3,
+                                          segment_runner=runner, worker={'gpu': 'TEST'})
+                self.assertEqual(len(calls), 2)
+                self.assertEqual(handoff['result']['timings']['parts'], 3)
+                self.assertEqual(handoff['result']['worker'], {'gpu': 'TEST'})
+                gain = handoff['mixGain']
+                piano = sf.read(Path(tmp) / 'sep1' / 'piano.flac', dtype='float32', always_2d=True)[0].T / gain
+                other = sf.read(Path(tmp) / 'sep1' / 'other.flac', dtype='float32', always_2d=True)[0].T / gain
+                np.testing.assert_allclose(piano, mix * .25, atol=2e-4)  # int16 transfer + 24-bit FLAC
+                np.testing.assert_allclose(piano + other, mix, atol=2e-4)
+
+    def test_segment_parts(self):
+        from cloud.web_job import segment_parts
+        self.assertEqual(segment_parts(300, 1, 75), 1)
+        self.assertEqual(segment_parts(100, 4, 75), 1)
+        self.assertEqual(segment_parts(160, 4, 75), 2)
+        self.assertEqual(segment_parts(310, 4, 75), 4)
+        self.assertEqual(segment_parts(600, 4, 75), 4)
 
     def test_failure_callback_is_friendly(self):
         callbacks = []

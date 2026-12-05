@@ -68,18 +68,68 @@ export class StudioEngine {
   private readonly LOOKAHEAD = 0.1;
   private readonly SCHED_INTERVAL = 25;
   private mixGain = 1;
+  /**
+   * The uploaded file, played while the stems are still being made. While
+   * set, it is the only thing that plays; `swapToStems` hands over to the
+   * stems at the same playhead. Tempo/key apply to it like to the stems.
+   */
+  private original: { buffer: AudioBuffer; gain: GainNode } | null = null;
   duration = 0;
   constructor() {
     this.master.connect(this.ctx.destination);
     this.clickBus.gain.value = 0.3;
     this.clickBus.connect(this.ctx.destination);
   }
+  /** Decodes the original upload and plays it until `swapToStems`. */
+  async loadOriginal(bytes: ArrayBuffer): Promise<void> {
+    const buffer = await this.ctx.decodeAudioData(bytes);
+    if (this.disposed) return;
+    const gain = this.ctx.createGain();
+    gain.connect(this.master);
+    this.original = { buffer, gain };
+    this.master.gain.value = 1;
+    this.duration = Math.max(this.duration, buffer.duration);
+  }
+  get playingOriginal(): boolean {
+    return !!this.original;
+  }
+  /** Waveform of the original upload (one channel mix), for its lane. */
+  computeOriginalPeaks(buckets: number): number[] {
+    const buffer = this.original?.buffer;
+    if (!buffer) return [];
+    return computePeaks(
+      Array.from({ length: buffer.numberOfChannels }, (_, c) =>
+        buffer.getChannelData(c),
+      ),
+      buckets,
+    );
+  }
+  /**
+   * Hands playback from the original over to the loaded stems, keeping the
+   * playhead and play/pause state (the stems restart at the same song time).
+   */
+  swapToStems(): void {
+    if (!this.original || !this.buffers.size) return;
+    const at = this.currentTime;
+    if (this.playing) this.stopSources();
+    this.original.gain.disconnect();
+    this.original = null;
+    this.master.gain.value = this.mixGain;
+    this.duration = Math.max(
+      0,
+      ...[...this.buffers.values()].map((buffer) => buffer.duration),
+    );
+    this.offsetSec = Math.min(at, this.duration);
+    this.nextBeatIdx = 0;
+    if (this.playing) this.startSources(this.offsetSec);
+  }
   async loadStems(
     bytes: Partial<Record<StemKind, ArrayBuffer>>,
     mixGain = 1,
   ): Promise<StemKind[]> {
     this.mixGain = mixGain;
-    this.master.gain.value = mixGain;
+    // While the original plays it keeps unity gain; the swap applies mixGain.
+    if (!this.original) this.master.gain.value = mixGain;
     await Promise.all(
       Object.entries(bytes).map(async ([name, data]) => {
         const kind = name as StemKind;
@@ -258,6 +308,7 @@ export class StudioEngine {
     this.rate = next;
     for (const source of this.sources.values())
       source.playbackRate.value = next;
+    if (this.originalSource) this.originalSource.playbackRate.value = next;
     if (this.stretch) this.stretch.playbackRate.value = next;
     this.nextBeatIdx = 0;
     this.scheduleRebuild();
@@ -495,6 +546,18 @@ export class StudioEngine {
   private startSources(fromOffset: number): void {
     this.stopSources();
     const when = this.ctx.currentTime;
+    if (this.original) {
+      const source = this.ctx.createBufferSource();
+      source.buffer = this.original.buffer;
+      source.playbackRate.value = this.rate;
+      source.connect(this.original.gain);
+      if (fromOffset < this.original.buffer.duration)
+        source.start(when, fromOffset);
+      this.originalSource = source;
+      this.startedAtCtxTime = when;
+      this.offsetSec = fromOffset;
+      return;
+    }
     for (const [kind, buffer] of this.buffers) {
       const source = this.ctx.createBufferSource();
       source.buffer = buffer;
@@ -507,7 +570,17 @@ export class StudioEngine {
     this.offsetSec = fromOffset;
   }
 
+  private originalSource: AudioBufferSourceNode | null = null;
   private stopSources(): void {
+    if (this.originalSource) {
+      try {
+        this.originalSource.stop();
+      } catch {
+        // already stopped
+      }
+      this.originalSource.disconnect();
+      this.originalSource = null;
+    }
     for (const source of this.sources.values()) {
       try {
         source.stop();

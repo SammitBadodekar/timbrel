@@ -108,16 +108,18 @@ def encode_stream(path, values, sr):
 
     Opus always runs at 48 kHz. ffmpeg's native resampler is faster than a
     separate Python resample/copy. Limit each process to one CPU thread so
-    concurrent stems do not oversubscribe the worker.
+    concurrent stems do not oversubscribe the worker. Encoder complexity 6
+    (default 10) roughly halves encode time; at 160 kbps the difference is
+    inaudible, and these streams are for playback (FLAC is the export).
     """
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-threads", "1",
                     "-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", "pipe:0",
-                    "-ar", "48000", "-c:a", "libopus", "-b:a", "160k",
+                    "-ar", "48000", "-c:a", "libopus", "-b:a", "160k", "-compression_level", "6",
                     "-application", "audio", "-threads", "1", "-f", "webm", str(path)],
                    input=values.T.astype("<f4").tobytes(), capture_output=True, check=True, timeout=120)
 
 
-TIMING_KEYS = ("download", "decode", "separate", "analyse", "encodeStream", "uploadStream", "encodeFlac", "uploadFlac")
+TIMING_KEYS = ("download", "decode", "beats", "separate", "analyse", "encodeStream", "uploadStream", "encodeFlac", "uploadFlac")
 HANDOFF = "handoff.json"
 FRIENDLY_ERRORS = {"Cloud separation supports songs up to 10 minutes.", "Audio is too long or contains invalid samples.",
                    "Audio must be smaller than 100 MB."}
@@ -146,26 +148,56 @@ def _fail(callbacks, payload, error):
     raise RuntimeError(message) from None
 
 
-def separate_web_job(payload, folder, separator, *, batch_size=4, num_overlap=2, refiners=None):
-    """GPU half: download, decode, separate, write final 24-bit FLAC stems.
+def segment_parts(duration_sec, fanout, min_segment_sec):
+    """How many containers share one song: at most ``fanout``, each at least ``min_segment_sec`` long."""
+    if fanout <= 1 or duration_sec < 2 * min_segment_sec:
+        return 1
+    return max(1, min(int(fanout), int(duration_sec // min_segment_sec)))
 
-    Everything after this runs on a CPU container (``finish_web_job``), so
-    the GPU is billed only for model work. ``folder`` must be readable by the
-    finisher (a shared Modal Volume in production). Returns the handoff.
+
+def separate_segment(mix_bytes, channels, sr, stems, separator, *, batch_size=4, num_overlap=2, refiners=None):
+    """Remote half of a split job: separate one padded segment, no ``other``/gain.
+
+    Input is float32 PCM bytes on the coordinator's own decode grid, so the
+    stitched stems stay sample-aligned. Output stems travel as int16 + scale.
     """
-    from cloud.engine import decode_file, separate_decoded
+    from cloud.engine import quantise, separate_decoded
+    import numpy as np
+
+    mix = np.frombuffer(mix_bytes, dtype="<f4").reshape(channels, -1)
+    started = time.monotonic()
+    sources, _, _, _ = separate_decoded(mix, sr, stems, lambda *args: None, separator=separator, batch_size=batch_size,
+                                        num_overlap=num_overlap, amp=True, refiners=refiners, complete=False)
+    return {"stems": {kind: quantise(values) for kind, values in sources.items()}, "seconds": time.monotonic() - started}
+
+
+def publish_web_job(payload, folder, separator, beat_model, *, batch_size=4, num_overlap=2, refiners=None,
+                    parts=1, segment_runner=None, worker=None):
+    """GPU coordinator: everything up to playable stems.
+
+    download -> decode -> [beat grid on the mix | separation, optionally split
+    across ``parts`` containers through ``segment_runner``] -> stitch -> per-stem
+    Opus encode + upload (pipelined) and the FLAC hand-off -> ``done`` with a
+    beats-only analysis and ``analysisPending``. Chords, key, sections and the
+    FLAC uploads follow from ``finish_analysis_job`` on a CPU container.
+    """
+    from cloud.analysis import beat_analysis
+    from cloud.engine import complete_mix, decode_file, dequantise, peaks, plan_segments, separate_decoded, stitch_segments
+    import numpy as np
     import soundfile as sf
 
     payload = validate_web_job(payload)
     callbacks = Callbacks(payload["callbackUrl"], os.environ["CALLBACK_SECRET"])
     started_at, timed = time.time(), _Timer(payload["separationId"])
+    elapsed = lambda: time.time() - started_at
 
     def report(stage, value, message):
         callbacks.progress("separating", .12 + .5 * value if stage == "separating" else .12, message)
 
     try:
         client = r2_client()
-        bucket = os.environ["R2_BUCKET"]
+        transfer = transfer_config()
+        bucket, prefix = os.environ["R2_BUCKET"], payload["outputPrefix"]
         folder = Path(folder)
         folder.mkdir(parents=True, exist_ok=True)
         source = folder / "input.audio"
@@ -175,107 +207,148 @@ def separate_web_job(payload, folder, separator, *, batch_size=4, num_overlap=2,
             size = client.head_object(Bucket=bucket, Key=payload["inputKey"])["ContentLength"]
             if not 0 < size <= MAX_AUDIO_BYTES:
                 raise ValueError("Audio must be smaller than 100 MB.")
-            client.download_file(bucket, payload["inputKey"], str(source))
+            client.download_file(bucket, payload["inputKey"], str(source), Config=transfer)
             if not 0 < source.stat().st_size <= MAX_AUDIO_BYTES:
                 raise ValueError("Audio must be smaller than 100 MB.")
 
         timed("download", download)
         mix, sr = timed("decode", decode_file, source, report)
         source.unlink(missing_ok=True)
-        sources, sr, mix, gain = timed("separate", separate_decoded, mix, sr, payload["stems"], report,
-                                       separator=separator, batch_size=batch_size, num_overlap=num_overlap, amp=True,
-                                       refiners=refiners)
-        callbacks.progress("encoding", .63, "Preparing your stems")
-        with ThreadPoolExecutor(max_workers=min(8, len(sources))) as pool:
-            futures = [pool.submit(sf.write, folder / f"{kind}.flac", values.T, sr, subtype="PCM_24", format="FLAC")
-                       for kind, values in sources.items()]
-            timed("encodeFlac", lambda: [future.result() for future in futures])
+        samples = mix.shape[-1]
+        count = parts(samples / sr) if callable(parts) else parts
+        plan = plan_segments(samples, sr, count if segment_runner is not None else 1)
+
+        with ThreadPoolExecutor(max_workers=16) as pool:
+
+            def separate():
+                if len(plan) == 1:
+                    sources, _, _, _ = separate_decoded(mix, sr, payload["stems"], report, separator=separator, batch_size=batch_size,
+                                                        num_overlap=num_overlap, amp=True, refiners=refiners, complete=False)
+                    return sources
+                remote = [pool.submit(segment_runner, np.ascontiguousarray(mix[:, a:b]).astype("<f4").tobytes(), mix.shape[0], sr, payload["stems"])
+                          for a, b, _, _ in plan[1:]]
+                a, b = plan[0][:2]
+                first, _, _, _ = separate_decoded(np.ascontiguousarray(mix[:, a:b]), sr, payload["stems"], report, separator=separator,
+                                                  batch_size=batch_size, num_overlap=num_overlap, amp=True, refiners=refiners, complete=False)
+                segments = [first]
+                for (a, b, _, _), future in zip(plan[1:], remote):
+                    try:
+                        done = future.result()
+                        segments.append({kind: dequantise(scale, data, mix.shape[0]) for kind, (scale, data) in done["stems"].items()})
+                    except Exception:
+                        # A lost segment container must not fail the song: redo it here.
+                        LOG.exception("Web job %s segment failed remotely; separating it locally", payload["separationId"])
+                        local, _, _, _ = separate_decoded(np.ascontiguousarray(mix[:, a:b]), sr, payload["stems"], lambda *args: None,
+                                                          separator=separator, batch_size=batch_size, num_overlap=num_overlap, amp=True,
+                                                          refiners=refiners, complete=False)
+                        segments.append(local)
+                return stitch_segments(segments, plan, samples, sr)
+
+            stitched = timed("separate", separate)
+            # Beat grid on the GPU while the CPUs encode stems. Not concurrent with
+            # separation: both models toggle PyTorch's process-wide attention-kernel flags.
+            beats_future = pool.submit(timed, "beats", beat_analysis, mix, sr, beat_model=beat_model)
+            sources, gain = complete_mix(mix, stitched)
+            del stitched
+            callbacks.progress("encoding", .63, "Preparing your stems")
+
+            def upload(path, key, mime):
+                client.upload_file(str(path), bucket, prefix + "/" + key, ExtraArgs={"ContentType": mime}, Config=transfer)
+
+            def write_json(name, value):
+                path = folder / name
+                path.write_text(json.dumps(value, separators=(",", ":"), allow_nan=False))
+                upload(path, name, "application/json")
+
+            def stream(kind, values):
+                path = folder / f"{kind}.webm"
+                encode_stream(path, values, sr)
+                upload(path, f"stream/{kind}.webm", "audio/webm")
+                path.unlink(missing_ok=True)
+
+            # Each stem uploads as soon as it is encoded, with every CPU on the streams.
+            streams = [pool.submit(stream, kind, values) for kind, values in sources.items()]
+            peak_data = {"version": 1, "buckets": 2000, "durationSec": samples / sr,
+                         "stems": {kind: peaks(values) for kind, values in sources.items()}}
+            timed("encodeStream", lambda: [future.result() for future in streams])
+            timed("uploadStream", write_json, "peaks.json", peak_data)
+            beats = beats_future.result()
+            timed("uploadStream", write_json, "analysis.json", beats)
+            timings = {**timed.timings, "parts": float(len(plan))}
+            result = result_manifest(sources, sr, mix, gain, elapsed(), timings)
+            if worker:
+                result["worker"] = worker
+            write_json("result.json", result)
+            LOG.info("Web job %s playback ready %s total %.3fs", payload["separationId"], result["timings"], elapsed())
+            callbacks.send({"type": "done", "result": result, "analysis": beats, "analysisPending": True})
+            # The FLAC hand-off for the CPU follow-up is written only after playback is ready.
+            flacs = [pool.submit(sf.write, folder / f"{kind}.flac", values.T, sr, subtype="PCM_24", format="FLAC")
+                     for kind, values in sources.items()]
+            timed("encodeFlac", lambda: [future.result() for future in flacs])
         handoff = {"payload": payload, "sampleRate": int(sr), "mixGain": float(gain), "stems": list(sources),
-                   "startedAt": started_at, "timings": timed.timings}
+                   "startedAt": started_at, "timings": timed.timings, "beats": beats, "result": result}
         (folder / HANDOFF).write_text(json.dumps(handoff))
         return handoff
     except Exception as error:
         _fail(callbacks, payload, error)
 
 
-def finish_web_job(folder, beat_model):
-    """CPU half: streams, peaks, analysis, uploads and the done callback.
+def finish_analysis_job(folder, beat_model=None):
+    """CPU follow-up after ``done``: chords, key and sections, then FLAC exports.
 
-    Reads the FLAC stems ``separate_web_job`` wrote. The stems carry the common
-    gain, so the unscaled mix is their sum divided by ``mixGain``.
+    The song is already playable, so nothing here may fail it: errors are
+    logged, and the ``analysis`` callback always goes out (beats-only at worst)
+    so the studio stops waiting for it.
     """
     from cloud.analysis import analyse
-    from cloud.engine import peaks
     import numpy as np
     import soundfile as sf
 
     folder = Path(folder)
     handoff = json.loads((folder / HANDOFF).read_text())
-    payload, sr, gain = handoff["payload"], handoff["sampleRate"], handoff["mixGain"]
+    payload, sr, gain, beats = handoff["payload"], handoff["sampleRate"], handoff["mixGain"], handoff["beats"]
     callbacks = Callbacks(payload["callbackUrl"], os.environ["CALLBACK_SECRET"])
     timed = _Timer(payload["separationId"], handoff["timings"])
-    elapsed = lambda: time.time() - handoff["startedAt"]
-    try:
-        client = r2_client()
-        transfer = transfer_config()
-        bucket, prefix = os.environ["R2_BUCKET"], payload["outputPrefix"]
-        sources = {kind: np.ascontiguousarray(sf.read(folder / f"{kind}.flac", dtype="float32", always_2d=True)[0].T)
-                   for kind in handoff["stems"]}
-        mix = sum(sources.values()) / gain
+    client = r2_client()
+    transfer = transfer_config()
+    bucket, prefix = os.environ["R2_BUCKET"], payload["outputPrefix"]
 
-        def upload(path, key, mime):
-            client.upload_file(str(path), bucket, prefix + "/" + key,
-                               ExtraArgs={"ContentType": mime}, Config=transfer)
+    def upload(path, key, mime):
+        client.upload_file(str(path), bucket, prefix + "/" + key, ExtraArgs={"ContentType": mime}, Config=transfer)
 
-        def write_json(name, value):
-            path = folder / name
-            path.write_text(json.dumps(value, separators=(",", ":"), allow_nan=False))
-            upload(path, name, "application/json")
+    def write_json(name, value):
+        path = folder / name
+        path.write_text(json.dumps(value, separators=(",", ":"), allow_nan=False))
+        upload(path, name, "application/json")
 
-        with ThreadPoolExecutor(max_workers=min(8, len(sources)) + 1) as pool:
-            def parallel(function):
-                futures = [pool.submit(function, kind, values) for kind, values in sources.items()]
-                for future in futures:
-                    future.result()
-
-            analysis_future = pool.submit(timed, "analyse", analyse, mix, sources, sr, beat_model=beat_model)
-            timed("encodeStream", parallel, lambda kind, values: encode_stream(folder / f"{kind}.webm", values, sr))
-            peak_data = {"version": 1, "buckets": 2000, "durationSec": mix.shape[-1] / sr,
-                         "stems": {kind: peaks(values) for kind, values in sources.items()}}
-
-            def upload_streams():
-                parallel(lambda kind, values: upload(folder / f"{kind}.webm", f"stream/{kind}.webm", "audio/webm"))
-                write_json("peaks.json", peak_data)
-
-            timed("uploadStream", upload_streams)
-            callbacks.progress("analysing", .85, "Finding beats, chords and sections")
-            analysis = analysis_future.result()
-            timed("uploadStream", write_json, "analysis.json", analysis)
-            result = result_manifest(sources, sr, mix, gain, elapsed(), timed.timings)
-            # Playback-ready marker: all streams and metadata exist before done.
+    analysis = beats
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        flacs = [pool.submit(upload, folder / f"{kind}.flac", f"flac/{kind}.flac", "audio/flac") for kind in handoff["stems"]]
+        try:
+            sources = {kind: np.ascontiguousarray(sf.read(folder / f"{kind}.flac", dtype="float32", always_2d=True)[0].T)
+                       for kind in handoff["stems"]}
+            mix = sum(sources.values()) / gain
+            # Reuse the GPU beat grid; if it came back empty, try again on the CPU.
+            analysis = timed("analyse", analyse, mix, sources, sr, beat_model=beat_model,
+                             beats=beats if beats.get("beatTimes") else None)
+            write_json("analysis.json", analysis)
+        except Exception:
+            LOG.exception("Web job %s analysis failed after playback was ready", payload["separationId"])
+        try:
+            callbacks.send({"type": "analysis", "analysis": analysis})
+        except Exception:
+            LOG.warning("Web job %s analysis callback unavailable; analysis remains in R2", payload["separationId"])
+        try:
+            timed("uploadFlac", lambda: [future.result() for future in flacs])
+            result = {**handoff["result"], "timings": {key: round(value, 3) for key, value in {**timed.timings, "parts": handoff["result"]["timings"].get("parts", 1)}.items()}}
             write_json("result.json", result)
-            LOG.info("Web job %s playback ready %s total %.3fs", payload["separationId"], result["timings"], elapsed())
-            # Deliver immediately. Retry backoff overlaps the FLAC uploads.
-            done_future = pool.submit(callbacks.send, {"type": "done", "result": result, "analysis": analysis})
-            try:
-                timed("uploadFlac", parallel, lambda kind, values: upload(folder / f"{kind}.flac", f"flac/{kind}.flac", "audio/flac"))
-                result = {**result, "timings": {key: round(value, 3) for key, value in timed.timings.items()}}
-                write_json("result.json", result)
-                LOG.info("Web job %s downloads ready %s total %.3fs", payload["separationId"], result["timings"], elapsed())
-            except Exception:
-                # A post-done download failure must never turn a playable song
-                # into a failed separation or send a contradictory refund event.
-                LOG.exception("Web job %s FLAC export failed after playback was ready", payload["separationId"])
-            try:
-                done_future.result()
-            except Exception:
-                LOG.warning("Web job %s done callback unavailable; result remains in R2", payload["separationId"])
-    except Exception as error:
-        _fail(callbacks, payload, error)
-    return result
+            LOG.info("Web job %s downloads ready %s", payload["separationId"], result["timings"])
+        except Exception:
+            LOG.exception("Web job %s FLAC export failed after playback was ready", payload["separationId"])
+    return analysis
 
 
 def run_web_job(payload, folder, separator, beat_model, *, batch_size=4, num_overlap=2, refiners=None):
     """Both halves in one container (tests, and TIMBREL_WEB_SPLIT=0)."""
-    separate_web_job(payload, folder, separator, batch_size=batch_size, num_overlap=num_overlap, refiners=refiners)
-    return finish_web_job(folder, beat_model)
+    publish_web_job(payload, folder, separator, beat_model, batch_size=batch_size, num_overlap=num_overlap, refiners=refiners)
+    return finish_analysis_job(folder, beat_model)

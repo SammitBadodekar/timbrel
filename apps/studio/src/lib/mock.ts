@@ -406,8 +406,10 @@ export const mock = {
         song: structuredClone(song),
         project: state.projects[id] || blankProject(),
         analysis: null,
+        analysisPending: false,
         result: null,
         files: null,
+        original: null,
       };
     if (!assets.has(id)) assets.set(id, makeAssets(song));
     return {
@@ -424,6 +426,8 @@ export const mock = {
         processingSeconds: 6,
       },
       files: await assets.get(id)!,
+      analysisPending: false,
+      original: null,
     };
   },
   async createSong(input: NewSong): Promise<UploadResponse> {

@@ -13,6 +13,7 @@ import {
 import { api } from "../lib/api";
 import { meQuery, songsQuery } from "../lib/queries";
 import { signOut } from "../lib/auth";
+import { useLiveUpdates } from "../lib/live";
 import {
   consumeFreshPlanIntent,
   hasFreshPlanIntent,
@@ -196,6 +197,7 @@ function usePlanIntent() {
 export function AppShell() {
   const location = useLocation();
   usePlanIntent();
+  useLiveUpdates();
   // The mixer is full-bleed with its own top bar (board 04); no sidebar there.
   const studio = location.pathname.startsWith("/songs/");
   if (studio)

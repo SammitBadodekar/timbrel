@@ -5,7 +5,12 @@ import type { LoopRegion } from "@core/project";
 import type { Lyrics } from "@core/lyrics";
 import type { PeaksFile } from "@core/peaks";
 import type { StemKind } from "@core/stems";
-import type { SongDetail, ProjectState, StemMix } from "../lib/api-types";
+import type {
+  SongAnalysis,
+  SongDetail,
+  ProjectState,
+  StemMix,
+} from "../lib/api-types";
 import { api } from "../lib/api";
 import { StudioEngine } from "../audio/StudioEngine";
 let loadSeq = 0;
@@ -19,6 +24,36 @@ const defaults = (): ProjectState => ({
   beatGridOffsetSec: 0,
 });
 const defaultMix: StemMix = { gain: 1, muted: false, soloed: false, pan: 0 };
+type StemFiles = NonNullable<SongDetail["files"]>;
+/** Downloads every stem (Opus stream where supported, FLAC otherwise). */
+async function fetchStems(files: StemFiles, signal: AbortSignal) {
+  const preferStream = !!document
+    .createElement("audio")
+    .canPlayType('audio/webm; codecs="opus"');
+  const bytes: Partial<Record<StemKind, ArrayBuffer>> = {};
+  await Promise.all(
+    Object.entries(files.stems).map(async ([name, urls]) => {
+      if (!urls) return;
+      let res = await fetch(preferStream ? urls.stream : urls.flac, { signal });
+      if (!res.ok && preferStream) res = await fetch(urls.flac, { signal });
+      if (!res.ok)
+        throw new Error(
+          `Could not load ${name}. Reopen the song to refresh its download links.`,
+        );
+      bytes[name as StemKind] = await res.arrayBuffer();
+    }),
+  );
+  return bytes;
+}
+async function fetchPeaks(files: StemFiles, signal: AbortSignal) {
+  try {
+    const response = await fetch(files.peaks, { signal });
+    if (!response.ok) return null;
+    return ((await response.json()) as PeaksFile).stems;
+  } catch {
+    return null;
+  }
+}
 async function flushSave() {
   clearTimeout(saveTimer);
   const pending = pendingSave;
@@ -55,7 +90,20 @@ interface State {
   lyrics: Lyrics | null;
   lyricsLoading: boolean;
   exportOpen: boolean;
+  /**
+   * What plays: the uploaded original while the stems are being made, then
+   * the stems. Null before anything loaded.
+   */
+  source: "original" | "stems" | null;
+  /** Waveform of the original (its lane while the stems are on the way). */
+  originalPeaks: number[];
+  /** Stems are downloading/decoding to replace the original. */
+  upgrading: boolean;
   load: (detail: SongDetail) => Promise<void>;
+  /** Swaps the playing original for the now-ready stems, in place. */
+  upgrade: (detail: SongDetail) => Promise<void>;
+  /** Analysis arrived or changed (stems before analysis): beats, chords. */
+  setAnalysis: (analysis: SongAnalysis | null) => void;
   dispose: () => void;
   persist: () => void;
   togglePlay: () => Promise<void>;
@@ -91,6 +139,9 @@ export const useStudioStore = create<State>((set, get) => ({
   lyrics: null,
   lyricsLoading: false,
   exportOpen: false,
+  source: null,
+  originalPeaks: [],
+  upgrading: false,
   async load(detail) {
     get().dispose();
     const seq = ++loadSeq,
@@ -113,16 +164,6 @@ export const useStudioStore = create<State>((set, get) => ({
       lyricsLoading: true,
     });
     try {
-      if (!detail.files) throw new Error("These stems are not ready yet.");
-      const peaksPromise = fetch(detail.files.peaks, {
-        signal: controller.signal,
-      })
-        .then(async (response) => {
-          if (!response.ok) throw new Error("Waveforms unavailable");
-          const peaks = (await response.json()) as PeaksFile;
-          if (!stale()) set({ peaks: peaks.stems });
-        })
-        .catch(() => {});
       void api
         .lyrics(detail.song.id)
         .then((lyrics) => {
@@ -131,25 +172,43 @@ export const useStudioStore = create<State>((set, get) => ({
         .catch(() => {
           if (!stale()) set({ lyricsLoading: false });
         });
-      const preferStream = !!document
-        .createElement("audio")
-        .canPlayType('audio/webm; codecs="opus"');
-      const bytes: Partial<Record<StemKind, ArrayBuffer>> = {};
-      await Promise.all(
-        Object.entries(detail.files.stems).map(async ([name, files]) => {
-          if (!files) return;
-          let res = await fetch(preferStream ? files.stream : files.flac, {
-            signal: controller.signal,
-          });
-          if (!res.ok && preferStream)
-            res = await fetch(files.flac, { signal: controller.signal });
-          if (!res.ok)
-            throw new Error(
-              `Could not load ${name}. Reopen the song to refresh its download links.`,
-            );
-          bytes[name as StemKind] = await res.arrayBuffer();
-        }),
+      if (!detail.files) {
+        // Stems on the way: play the upload itself meanwhile.
+        if (!detail.original) throw new Error("This song isn’t ready to play.");
+        const res = await fetch(detail.original.url, {
+          signal: controller.signal,
+        });
+        if (!res.ok)
+          throw new Error(
+            "Could not load your song. Reopen it to refresh its link.",
+          );
+        const original = await res.arrayBuffer();
+        if (stale()) return engine.dispose();
+        await engine.loadOriginal(original);
+        if (stale()) return engine.dispose();
+        await engine.applyTempoKey(detail.project.tempoKey);
+        engine.setBeats(
+          detail.analysis?.beatTimes || [],
+          detail.analysis?.downbeatTimes || [],
+          detail.project.beatGridOffsetSec,
+        );
+        engine.setLoop(detail.project.loops.find((l) => l.enabled) || null);
+        if (stale()) return engine.dispose();
+        set({
+          loading: false,
+          source: "original",
+          stemKinds: [],
+          duration: engine.duration,
+          originalPeaks: engine.computeOriginalPeaks(2000),
+        });
+        return;
+      }
+      const peaksPromise = fetchPeaks(detail.files, controller.signal).then(
+        (peaks) => {
+          if (peaks && !stale()) set({ peaks });
+        },
       );
+      const bytes = await fetchStems(detail.files, controller.signal);
       if (stale()) {
         controller.abort();
         return engine.dispose();
@@ -172,6 +231,7 @@ export const useStudioStore = create<State>((set, get) => ({
       });
       set({
         loading: false,
+        source: "stems",
         stemKinds: kinds,
         duration: engine.duration,
         project: { ...detail.project, mixer },
@@ -185,6 +245,62 @@ export const useStudioStore = create<State>((set, get) => ({
         set({ error: (e as Error).message, loading: false, engine: null });
       }
     }
+  },
+  async upgrade(detail) {
+    const { engine, source, upgrading, songId } = get();
+    if (
+      !engine ||
+      !detail.files ||
+      source !== "original" ||
+      upgrading ||
+      songId !== detail.song.id
+    )
+      return;
+    const seq = loadSeq,
+      signal = loadController?.signal ?? new AbortController().signal;
+    const stale = () => seq !== loadSeq || get().engine !== engine;
+    set({ upgrading: true, detail });
+    try {
+      const [bytes, peaks] = await Promise.all([
+        fetchStems(detail.files, signal),
+        fetchPeaks(detail.files, signal),
+      ]);
+      if (stale()) return;
+      const kinds = await engine.loadStems(bytes, detail.result?.mixGain ?? 1);
+      if (stale()) return;
+      // The mix saved before (or changed meanwhile) applies to the new lanes.
+      engine.applyMixerState(get().project.mixer);
+      const mixer: ProjectState["mixer"] = {};
+      kinds.forEach((k) => {
+        mixer[k] = { ...engine.getControls(k) };
+      });
+      engine.swapToStems();
+      set({
+        source: "stems",
+        upgrading: false,
+        stemKinds: kinds,
+        duration: engine.duration,
+        project: { ...get().project, mixer },
+        peaks: peaks ?? engine.computeAllPeaks(2000),
+        originalPeaks: [],
+      });
+    } catch (e) {
+      if (!stale())
+        set({
+          upgrading: false,
+          error: `${(e as Error).message} Your original keeps playing.`,
+        });
+    }
+  },
+  setAnalysis(analysis) {
+    const { detail, engine, project } = get();
+    if (!detail || detail.analysis === analysis) return;
+    set({ detail: { ...detail, analysis } });
+    engine?.setBeats(
+      analysis?.beatTimes || [],
+      analysis?.downbeatTimes || [],
+      project.beatGridOffsetSec,
+    );
   },
   dispose() {
     ++loadSeq;
@@ -210,6 +326,9 @@ export const useStudioStore = create<State>((set, get) => ({
       exportOpen: false,
       metronome: false,
       countIn: false,
+      source: null,
+      originalPeaks: [],
+      upgrading: false,
     });
   },
   persist() {

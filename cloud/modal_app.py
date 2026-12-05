@@ -16,25 +16,31 @@ from cloud.contracts import (
 
 # Web capacity is independent of the desktop's single-use L4 function.
 # Ordered fallback list: Modal tries each type in turn instead of queueing for
-# one. Benchmarked 2026-12-01 (4:32 song, 12 stems incl. all refiners): GPU
-# cost per job was ~$0.026-0.030 on T4, L4 and A10 alike (faster cards finish
-# sooner), so the order is by speed and availability, not price. Peak VRAM was
-# 13.6 GB, so T4 (15 GB, batch 1) works but with little headroom: it comes
-# after the 22 GB+ cards. The batch size adapts to the card at startup, and
-# each type gets its own GPU snapshot (first start on a type is slower).
+# one. Benchmarked 2026-12-05 (5:18 song, 5 stems, cloud/bench_gpu.py): separation
+# took A100 10.4 s, L40S 17.8 s, A10 27.4 s, L4 49.3 s, T4 60.4 s. Faster cards
+# bill fewer seconds, so A100-40GB is also the cheapest per job (~$0.016 incl.
+# fixed overhead, vs ~$0.014 A10 but 2.6x slower). H100 and RTX-PRO-6000 are
+# faster still but over the per-song cost budget; T4 is too slow to keep.
+# Each type gets its own GPU snapshot (first start on a type is slower).
 WEB_GPUS = [g.strip() for g in os.getenv(
-    "TIMBREL_WEB_GPU", "A10,L40S,L4,T4,A100-40GB,A100-80GB,RTX-PRO-6000,H100").split(",") if g.strip()]
+    "TIMBREL_WEB_GPU", "A100-40GB,A100-80GB,L40S,A10,L4").split(",") if g.strip()]
 WEB_MIN_CONTAINERS = int(os.getenv("TIMBREL_WEB_MIN_CONTAINERS", "0"))
-WEB_MAX_CONTAINERS = int(os.getenv("TIMBREL_WEB_MAX_CONTAINERS", "4"))
+# Split jobs use up to WEB_FANOUT containers per song, so allow headroom.
+WEB_MAX_CONTAINERS = int(os.getenv("TIMBREL_WEB_MAX_CONTAINERS", "12"))
 # Cost first: release the GPU 2 s after a job instead of idling (billed) for
 # minutes. Raise it only when a warm worker is worth paying for.
 WEB_SCALEDOWN_WINDOW = int(os.getenv("TIMBREL_WEB_SCALEDOWN_WINDOW", "2"))
 # "auto" picks from the card's memory (see batch_size_for); a number pins it.
 WEB_BATCH_SIZE = os.getenv("TIMBREL_WEB_BATCH_SIZE", "auto")
 WEB_NUM_OVERLAP = int(os.getenv("TIMBREL_WEB_NUM_OVERLAP", "2"))
-# 1: the GPU only separates and writes FLACs; a CPU container encodes streams,
-# runs analysis and uploads. 0: everything on the GPU (previous behaviour).
+# 1: the GPU job ends at playable stems (streams, peaks, beat grid, done);
+# a CPU container then adds chords/key/sections and uploads the FLACs.
+# 0: both halves in the GPU container.
 WEB_SPLIT = os.getenv("TIMBREL_WEB_SPLIT", "1") == "1"
+# Split one song across up to WEB_FANOUT GPU containers, each segment at least
+# WEB_SEGMENT_SEC long (1 = never split).
+WEB_FANOUT = int(os.getenv("TIMBREL_WEB_FANOUT", "1"))
+WEB_SEGMENT_SEC = float(os.getenv("TIMBREL_WEB_SEGMENT_SEC", "75"))
 
 ROOT = Path(__file__).resolve().parents[1]
 # TIMBREL_APP_NAME deploys a side-by-side copy (e.g. to benchmark one GPU type).
@@ -68,7 +74,8 @@ def with_sources(image):
 
 gpu_image = with_sources(gpu_base)
 web_gpu_image = with_sources(gpu_base.env({"TIMBREL_WEB_BATCH_SIZE": WEB_BATCH_SIZE, "TIMBREL_WEB_NUM_OVERLAP": str(WEB_NUM_OVERLAP),
-                                           "TIMBREL_WEB_SPLIT": "1" if WEB_SPLIT else "0"}))
+                                           "TIMBREL_WEB_SPLIT": "1" if WEB_SPLIT else "0", "TIMBREL_WEB_FANOUT": str(WEB_FANOUT),
+                                           "TIMBREL_WEB_SEGMENT_SEC": str(WEB_SEGMENT_SEC)}))
 api_image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install("fastapi==0.141.1")
@@ -227,7 +234,7 @@ def api():
 
 
 @app.cls(
-    image=web_gpu_image, gpu=WEB_GPUS if len(WEB_GPUS) > 1 else WEB_GPUS[0], cpu=(4.0, 8.0), memory=(8192, 32768),
+    image=web_gpu_image, gpu=WEB_GPUS if len(WEB_GPUS) > 1 else WEB_GPUS[0], cpu=(8.0, 8.0), memory=(8192, 32768),
     min_containers=WEB_MIN_CONTAINERS, max_containers=WEB_MAX_CONTAINERS,
     buffer_containers=0, scaledown_window=WEB_SCALEDOWN_WINDOW,
     enable_memory_snapshot=True, experimental_options={"enable_gpu_snapshot": True},
@@ -253,13 +260,12 @@ class WebSeparator:
         # Second-stage models stay resident so refined stems add no load time.
         from cloud.refiners import REFINERS, load_refiner
         self.refiners = {name: load_refiner(name) for name in REFINERS}
-        # Analysis runs on the CPU finisher in split mode; skip its model here.
-        self.beat_model = False
-        if not WEB_SPLIT:
-            try:
-                self.beat_model = load_beat_model()
-            except Exception:
-                logging.exception("Beat This unavailable; web analysis will use librosa")
+        # The beat grid comes from the original mix on the GPU, while separation runs.
+        try:
+            self.beat_model = load_beat_model()
+        except Exception:
+            logging.exception("Beat This unavailable; web analysis will use librosa")
+            self.beat_model = False
         # Tiny one-head pass warms CUDA kernels without evaluating all 53 heads.
         with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16):
             self.separator._model(torch.zeros((1, 2, 44100), device=self.separator.device), active_stem_ids=[0])
@@ -280,23 +286,36 @@ class WebSeparator:
         for refiner in self.refiners.values():
             refiner.close()
 
+    def _options(self):
+        return dict(batch_size=self.batch_size, num_overlap=WEB_NUM_OVERLAP, refiners=self.refiners)
+
+    @modal.method()
+    def segment(self, mix_bytes: bytes, channels: int, sr: int, stems: list):
+        """One padded segment of a split job (see web_job.separate_segment)."""
+        from cloud.web_job import separate_segment
+
+        return separate_segment(mix_bytes, channels, sr, stems, self.separator, **self._options())
+
     @modal.method()
     def run(self, payload: dict):
-        from cloud.web_job import run_web_job, separate_web_job, validate_web_job
+        from cloud.web_job import publish_web_job, run_web_job, segment_parts, validate_web_job
 
         import logging
         import torch
 
-        options = dict(batch_size=self.batch_size, num_overlap=WEB_NUM_OVERLAP, refiners=self.refiners)
+        options = self._options()
         torch.cuda.reset_peak_memory_stats()
         if not WEB_SPLIT:
             with tempfile.TemporaryDirectory(prefix="timbrel-web-") as folder:
                 return run_web_job(payload, folder, self.separator, self.beat_model, **options)
         separation_id = validate_web_job(payload)["separationId"]
         folder = WORK_ROOT / separation_id
+        remote = lambda mix_bytes, channels, sr, stems: WebSeparator().segment.remote(mix_bytes, channels, sr, stems)
+        job = dict(parts=lambda seconds: segment_parts(seconds, WEB_FANOUT, WEB_SEGMENT_SEC),
+                   segment_runner=remote if WEB_FANOUT > 1 else None, worker={"gpu": self.gpu_name})
         try:
             try:
-                separate_web_job(payload, folder, self.separator, **options)
+                publish_web_job(payload, folder, self.separator, self.beat_model, **options, **job)
             except torch.cuda.OutOfMemoryError:
                 # A smaller card than the batch size assumed (or an unusually
                 # long song): retry once at batch 1 rather than failing the job.
@@ -305,14 +324,14 @@ class WebSeparator:
                 logging.warning("CUDA OOM on %s at batch %d; retrying at batch 1", self.gpu_name, options["batch_size"])
                 torch.cuda.empty_cache()
                 shutil.rmtree(folder, ignore_errors=True)
-                separate_web_job(payload, folder, self.separator, **{**options, "batch_size": 1})
+                publish_web_job(payload, folder, self.separator, self.beat_model, **{**options, "batch_size": 1}, **job)
             logging.info("Web job %s on %s, peak VRAM %.1f GB", separation_id, self.gpu_name, torch.cuda.max_memory_allocated() / 2**30)
             web_work.commit()
         except Exception:
             shutil.rmtree(folder, ignore_errors=True)
             web_work.commit()
             raise
-        # The GPU container is released as soon as this returns.
+        # Stems are already playable; chords/key/sections and FLAC uploads follow on a CPU container.
         WebFinisher().finish.spawn(separation_id)
         return {"handoff": separation_id}
 
@@ -335,7 +354,7 @@ def _warm_analysis():
     timeout=GPU_TIMEOUT_SEC, startup_timeout=300, retries=0,
 )
 class WebFinisher:
-    """CPU half of a web job: Opus streams, analysis, uploads, callbacks."""
+    """CPU follow-up of a web job: chords, key, sections, FLAC uploads, analysis callback."""
 
     @modal.enter(snap=True)
     def load(self):
@@ -354,14 +373,14 @@ class WebFinisher:
 
     @modal.method()
     def finish(self, separation_id: str):
-        from cloud.web_job import finish_web_job
+        from cloud.web_job import finish_analysis_job
 
         if not separation_id or "/" in separation_id or separation_id in (".", ".."):
             raise ValueError("Invalid separation id.")
         folder = WORK_ROOT / separation_id
         web_work.reload()
         try:
-            return finish_web_job(folder, self.beat_model)
+            return finish_analysis_job(folder, self.beat_model)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
             web_work.commit()

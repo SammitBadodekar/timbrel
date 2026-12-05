@@ -138,7 +138,70 @@ def batch_size_for(total_memory_bytes, setting="auto"):
     return 4 if gb >= 40 else 2 if gb >= 20 else 1
 
 
-def separate_decoded(mix, sr, stems, report, *, separator=None, batch_size=1, num_overlap=None, amp=False, refiners=None, require_cuda=True):
+def plan_segments(samples, sr, parts, pad_sec=6.0):
+    """Split ``samples`` into ``parts`` equal cores, each padded by ``pad_sec``.
+
+    Returns ``[(start, end, core_start, core_end), ...]`` in samples: the model
+    sees ``[start, end)``; ``[core_start, core_end)`` is the part this segment
+    owns. Padding gives each segment real context at its seams, so stitching
+    can crossfade inside audio both neighbours separated with full context.
+    """
+    parts = max(1, int(parts))
+    pad = int(round(pad_sec * sr))
+    edges = [round(samples * index / parts) for index in range(parts + 1)]
+    return [(max(0, a - pad), min(samples, b + pad), a, b) for a, b in zip(edges[:-1], edges[1:])]
+
+
+def stitch_segments(segments, plan, samples, sr, fade_sec=2.0):
+    """Join per-segment stems (dicts of channel-first arrays) into full stems.
+
+    Neighbours overlap by twice the padding; a raised-cosine crossfade of
+    ``fade_sec`` centred on each seam blends them. All arrays share the
+    decoded mix's sample grid, so the crossfade is phase-aligned.
+    """
+    import numpy as np
+
+    kinds = list(segments[0])
+    channels = segments[0][kinds[0]].shape[0]
+    out = {kind: np.zeros((channels, samples), dtype=np.float32) for kind in kinds}
+    # Keep each segment's two fades apart, even for cores shorter than the fade.
+    half = min(int(round(fade_sec * sr / 2)), min(b - a for _, _, a, b in plan) // 2)
+    for index, ((start, end, core_a, core_b), stems) in enumerate(zip(plan, segments)):
+        # This segment's weight over [start, end): 1 in its core, cosine ramps at seams.
+        weight = np.zeros(end - start, dtype=np.float32)
+        lo = max(start, core_a - half) if index > 0 else start
+        hi = min(end, core_b + half) if index < len(plan) - 1 else end
+        weight[lo - start:hi - start] = 1
+        if index > 0:
+            n = min(2 * half, hi - lo)
+            weight[lo - start:lo - start + n] = 0.5 - 0.5 * np.cos(np.pi * (np.arange(n) + 0.5) / n)
+        if index < len(plan) - 1:
+            n = min(2 * half, hi - lo)
+            weight[hi - start - n:hi - start] = 0.5 + 0.5 * np.cos(np.pi * (np.arange(n) + 0.5) / n)
+        for kind in kinds:
+            values = stems[kind]
+            if values.shape != (channels, end - start):
+                raise ValueError("A segment returned misaligned audio.")
+            out[kind][:, start:end] += values * weight
+    return out
+
+
+def quantise(values):
+    """Channel-first float stem -> (scale, int16 bytes) for transfer between containers."""
+    import numpy as np
+
+    peak = float(np.max(np.abs(values))) if values.size else 0.0
+    scale = peak / 32767 if peak > 0 else 1.0
+    return scale, np.round(values / scale).astype("<i2").tobytes()
+
+
+def dequantise(scale, data, channels):
+    import numpy as np
+
+    return (np.frombuffer(data, dtype="<i2").astype(np.float32) * np.float32(scale)).reshape(channels, -1)
+
+
+def separate_decoded(mix, sr, stems, report, *, separator=None, batch_size=1, num_overlap=None, amp=False, refiners=None, require_cuda=True, complete=True):
     from contextlib import nullcontext
     import torch
     from msst import Separator
@@ -186,6 +249,10 @@ def separate_decoded(mix, sr, stems, report, *, separator=None, batch_size=1, nu
         heads_audio = {kind: predictions[name] for kind, name in zip(heads, names)}
         refined = refine_stems(heads_audio, refiner_sources, report, refiners) if refiner_sources else {}
         sources = combine_stems(selected, heads_audio, refined)
+        if not complete:
+            # One segment of a split job: the coordinator stitches every
+            # segment, then derives ``other`` and the common gain once.
+            return sources, sr, mix, 1.0
         sources, gain = complete_mix(mix, sources)
 
     return sources, sr, mix, gain

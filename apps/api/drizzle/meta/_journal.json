@@ -22,6 +22,13 @@
       "when": 1796129616836,
       "tag": "0002_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796488635163,
+      "tag": "0003_analysis_pending",
+      "breakpoints": true
     }
   ]
 }

@@ -74,6 +74,13 @@ async function separate(page: Page, title: string) {
   await picker.getByRole("button", { name: /^Separate/ }).last().click();
 }
 
+/** An accepted split opens the mixer (the original plays meanwhile); go back. */
+async function backToLibrary(page: Page) {
+  await expect(page).toHaveURL(/\/songs\//);
+  await page.getByRole("link", { name: "Back to library" }).first().click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
 const planCard = (page: Page) => page.locator(".tb-plan .tb-plan-full");
 const paywall = (page: Page) => page.locator(".bw-dialog");
 
@@ -90,6 +97,7 @@ test("free song, then the second split opens the paywall; yearly checkout resume
 
   // The free song: accepted, joins the strip, the card counts it.
   await separate(page, "First take");
+  await backToLibrary(page);
   await expect(page.locator('.lib-jobrow[data-song-id="s1"]')).toBeVisible();
   await expect(planCard(page)).toContainText("1 of 1 song used");
 
@@ -190,6 +198,7 @@ test("Cancel in the job strip gives the free song back", async ({ page }) => {
   await seed(page, { plan: FREE, songs: [song("s1", "First take", "uploaded")] });
   await page.goto("/");
   await separate(page, "First take");
+  await backToLibrary(page);
   await expect(planCard(page)).toContainText("1 of 1 song used");
   await page.getByRole("button", { name: "Cancel First take" }).click();
   await expect(page.locator(".lib-jobrow")).toHaveCount(0);

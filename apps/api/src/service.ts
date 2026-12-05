@@ -18,6 +18,7 @@ import {
   MAX_UPLOAD_BYTES,
   type ModalCallback,
   type Lyrics,
+  type SongAnalysis,
   type StemKind,
 } from "@timbrel/core";
 import type { Database, Transaction } from "./db";
@@ -31,6 +32,7 @@ import {
 import type { ModalClient, StorageClient } from "./clients";
 import { ApiError, fail } from "./errors";
 import { Billing, DEFAULT_MONTHLY_ALLOWANCE } from "./billing";
+import { LiveUpdates } from "./live";
 import {
   defaultProject,
   type ProjectState,
@@ -47,6 +49,12 @@ export interface ServiceDeps {
   now?: () => number;
   /** Songs per allowance month on Pro (MONTHLY_SONG_ALLOWANCE, default 150). */
   monthlyAllowance?: number;
+  /**
+   * Live-update hub behind `GET /api/events`. Created on first use and kept
+   * on this object, so every service built from the same deps (routes,
+   * importer, sweeper) publishes to the same subscribers.
+   */
+  live?: LiveUpdates;
 }
 /** Largest artwork accepted (uploads and Spotify covers). */
 export const MAX_ARTWORK_BYTES = 2 * 1024 * 1024;
@@ -73,9 +81,20 @@ export const separationSummary = (sep: Separation): SeparationSummary => ({
 export const STALL_MS = 90_000;
 /** Stop moving jobs after this; the sweeper's timeouts take over. */
 export const REQUEUE_WINDOW_MS = 8 * 60_000;
+/** A pending analysis callback is given up on after this (stems stay done). */
+export const ANALYSIS_TIMEOUT_MS = 10 * 60_000;
+/** Song states whose original upload is in R2 (playable before the stems). */
+const HAS_SOURCE = new Set<Song["status"]>([
+  "uploaded",
+  "processing",
+  "ready",
+  "failed",
+]);
 export class StudioService {
   readonly billing: Billing;
+  readonly live: LiveUpdates;
   constructor(readonly deps: ServiceDeps) {
+    this.live = deps.live ??= new LiveUpdates();
     this.billing = new Billing(
       deps.db,
       () => this.now,
@@ -163,6 +182,36 @@ export class StudioService {
       .orderBy(desc(songs.createdAt));
     return { songs: await Promise.all(rows.map((row) => this.summary(row))) };
   }
+  /**
+   * Sends the song's current summary to its owner's open event streams (and
+   * `analysis` when its analysis landed). Never throws: live updates are a
+   * nicety on top of polling.
+   */
+  async publishSong(songId: string, analysis = false) {
+    try {
+      const [song] = await this.db
+        .select()
+        .from(songs)
+        .where(eq(songs.id, songId));
+      if (!song || song.deletedAt || !this.live.watching(song.userId)) return;
+      this.live.publish(song.userId, {
+        event: "song",
+        data: await this.summary(song),
+      });
+      if (analysis)
+        this.live.publish(song.userId, { event: "analysis", data: { songId } });
+    } catch (error) {
+      console.warn(
+        "[live]",
+        songId,
+        error instanceof Error ? error.message : error,
+      );
+    }
+  }
+  private announce(userId: string, summary: SongSummary) {
+    this.live.publish(userId, { event: "song", data: summary });
+    return summary;
+  }
   async createSong(
     userId: string,
     input: {
@@ -199,13 +248,13 @@ export class StudioService {
       })
       .returning();
     return {
-      song: await this.summary(song!),
+      song: this.announce(userId, await this.summary(song!)),
       upload,
       ...(artworkUpload ? { artworkUploadUrl: artworkUpload.url } : {}),
     };
   }
   async uploaded(id: string, userId: string) {
-    return this.db.transaction(async (tx) => {
+    const result = await this.db.transaction(async (tx) => {
       const song = await this.ownedSong(id, userId, tx, true);
       if (song.status !== "awaiting_upload")
         return { song: await this.summary(song, tx) };
@@ -237,6 +286,8 @@ export class StudioService {
         .returning();
       return { song: await this.summary(updated!, tx) };
     });
+    this.announce(userId, result.song);
+    return result;
   }
   /**
    * Checks a declared artwork upload against R2 (type, size, ≤ 2 MB). Returns
@@ -336,6 +387,7 @@ export class StudioService {
       .select()
       .from(separations)
       .where(eq(separations.id, separationId));
+    await this.publishSong(id);
     return {
       separation: separationSummary(current!),
       plan: await this.billing.plan(userId),
@@ -393,6 +445,7 @@ export class StudioService {
         console.warn("[cancel]", canceled.id, error);
         return false;
       });
+    await this.publishSong(id);
     return {
       separation: separationSummary(canceled),
       plan: await this.billing.plan(userId),
@@ -417,6 +470,7 @@ export class StudioService {
     }
   }
   async callback(id: string, event: ModalCallback) {
+    if (event.type === "analysis") return this.analysisArrived(id, event.analysis);
     const [initial] = await this.db
       .select()
       .from(separations)
@@ -429,7 +483,7 @@ export class StudioService {
             `separations/${initial.songId}/${initial.id}/peaks.json`,
           )
         : null;
-    await this.db.transaction(async (tx) => {
+    const changed = await this.db.transaction(async (tx) => {
       // Same lock order as start/delete: song, separation, balance.
       const [song] = await tx
         .select()
@@ -441,7 +495,7 @@ export class StudioService {
         .from(separations)
         .where(eq(separations.id, id))
         .for("update");
-      if (!sep || !song || !active(sep) || song.deletedAt) return;
+      if (!sep || !song || !active(sep) || song.deletedAt) return false;
       const updatedAt = new Date(this.now);
       if (event.type === "progress") {
         await tx
@@ -455,6 +509,8 @@ export class StudioService {
           })
           .where(eq(separations.id, id));
       } else if (event.type === "done") {
+        // Stems first: playable now; key/chords/sections may follow in an
+        // `analysis` callback (analysisPending), bpm/beats are usually here.
         await tx
           .update(separations)
           .set({
@@ -462,6 +518,7 @@ export class StudioService {
             progress: 1,
             result: event.result,
             analysis: event.analysis,
+            analysisPendingSince: event.analysisPending ? updatedAt : null,
             stemEnergy,
             message: null,
             updatedAt,
@@ -472,8 +529,8 @@ export class StudioService {
           .set({
             status: "ready",
             durationSec: event.result.durationSec,
-            bpm: event.analysis.bpm,
-            key: event.analysis.key,
+            bpm: event.analysis?.bpm ?? null,
+            key: event.analysis?.key ?? null,
           })
           .where(eq(songs.id, song.id));
       } else {
@@ -487,7 +544,58 @@ export class StudioService {
           .where(eq(songs.id, song.id));
         await this.refund(tx, sep, song.userId);
       }
+      return true;
     });
+    if (changed) await this.publishSong(initial.songId);
+    return { ok: true as const };
+  }
+  /**
+   * The full analysis of a finished split (after a `done` with
+   * analysisPending). Idempotent, so Modal may retry it; ignored unless the
+   * split is done. Replaces the stored analysis and, when this is the song's
+   * latest finished split, its bpm/key. Also accepted after the timeout gave
+   * up waiting: late chords are still better than none.
+   */
+  private async analysisArrived(id: string, analysis: SongAnalysis) {
+    const [initial] = await this.db
+      .select({ songId: separations.songId })
+      .from(separations)
+      .where(eq(separations.id, id));
+    if (!initial) fail(404, "not_found");
+    const changed = await this.db.transaction(async (tx) => {
+      // Same lock order as the other callbacks: song, then separation.
+      const [song] = await tx
+        .select()
+        .from(songs)
+        .where(eq(songs.id, initial.songId))
+        .for("update");
+      const [sep] = await tx
+        .select()
+        .from(separations)
+        .where(eq(separations.id, id))
+        .for("update");
+      if (!sep || !song || sep.status !== "done" || song.deletedAt)
+        return false;
+      await tx
+        .update(separations)
+        .set({ analysis, analysisPendingSince: null })
+        .where(eq(separations.id, id));
+      const [latest] = await tx
+        .select({ id: separations.id })
+        .from(separations)
+        .where(
+          and(eq(separations.songId, song.id), eq(separations.status, "done")),
+        )
+        .orderBy(desc(separations.createdAt), desc(separations.id))
+        .limit(1);
+      if (latest?.id === sep.id)
+        await tx
+          .update(songs)
+          .set({ bpm: analysis.bpm, key: analysis.key })
+          .where(eq(songs.id, song.id));
+      return true;
+    });
+    if (changed) await this.publishSong(initial.songId, true);
     return { ok: true as const };
   }
   /** Stem energy shares from a separation's peaks.json; null if unreadable. */
@@ -549,8 +657,16 @@ export class StudioService {
         song: await this.summary(song, tx),
         project: project?.state ?? defaultProject(),
         analysis: success?.analysis ?? null,
+        analysisPending: !!success?.analysisPendingSince,
         result: success?.result ?? null,
         files,
+        // The upload itself, playable while the stems are being made.
+        original: HAS_SOURCE.has(song.status)
+          ? {
+              url: this.deps.storage.presignGet(song.inputKey),
+              mime: song.mime,
+            }
+          : null,
       };
     });
   }
@@ -570,7 +686,7 @@ export class StudioService {
               .returning()
           )[0]!
         : song;
-      return { song: await this.summary(changed, tx) };
+      return { song: this.announce(userId, await this.summary(changed, tx)) };
     });
   }
   async updateProject(
@@ -779,7 +895,32 @@ export class StudioService {
         });
     }
   }
+  /**
+   * Stops waiting for analysis callbacks that never came: the split keeps
+   * whatever analysis its `done` carried (often bpm and beats).
+   */
+  async expireAnalysis() {
+    const expired = await this.db
+      .update(separations)
+      .set({ analysisPendingSince: null })
+      .where(
+        lt(
+          separations.analysisPendingSince,
+          new Date(this.now - ANALYSIS_TIMEOUT_MS),
+        ),
+      )
+      .returning({ id: separations.id, songId: separations.songId });
+    for (const { id, songId } of expired) {
+      console.warn("[sweeper] analysis never arrived", id);
+      await this.publishSong(songId, true);
+    }
+  }
   async sweep() {
+    try {
+      await this.expireAnalysis();
+    } catch (error) {
+      console.error("[sweeper] analysis timeout", error);
+    }
     const stale = await this.db
       .select()
       .from(separations)

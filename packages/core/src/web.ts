@@ -169,7 +169,15 @@ export interface SeparationResult {
   processingSeconds: number;
 }
 
-/** Body of an HMAC-signed callback from the Modal web job. */
+/**
+ * Body of an HMAC-signed callback from the Modal web job.
+ *
+ * Stems before analysis: `done` makes the stems playable right away. With
+ * `analysisPending: true` its `analysis` is null or partial (bpm and beat/
+ * downbeat times only; key, chords and sections empty), and a later
+ * `analysis` callback (sent only after `done` was acknowledged, retried like
+ * `done`, idempotent) carries the full analysis that replaces it.
+ */
 export type ModalCallback =
   | {
       type: "progress";
@@ -177,7 +185,13 @@ export type ModalCallback =
       progress: number;
       message: string;
     }
-  | { type: "done"; result: SeparationResult; analysis: SongAnalysis }
+  | {
+      type: "done";
+      result: SeparationResult;
+      analysis: SongAnalysis | null;
+      analysisPending?: boolean;
+    }
+  | { type: "analysis"; analysis: SongAnalysis }
   | { type: "error"; message: string };
 
 /** R2 layout for one separation's outputs. */

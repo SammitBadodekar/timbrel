@@ -71,10 +71,15 @@ export interface SongSummary {
 export interface SongDetail {
   song: SongSummary;
   project: ProjectState;
+  /** Null, or partial (bpm/beats only) while `analysisPending`. */
   analysis: SongAnalysis | null;
+  /** Stems are ready but key/chords/sections are still being found. */
+  analysisPending: boolean;
   result: SeparationResult | null;
   files: {
     peaks: string;
     stems: Partial<Record<StemKind, { stream: string; flac: string }>>;
   } | null;
+  /** Signed GET (1 h) of the uploaded file; null until it is in R2. */
+  original: { url: string; mime: string } | null;
 }

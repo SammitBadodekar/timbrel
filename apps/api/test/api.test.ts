@@ -15,6 +15,7 @@ import {
   validateModalStems,
   STEM_PRESETS,
   type ModalCallback,
+  type SongAnalysis,
 } from "@timbrel/core";
 import { createApp, type Dependencies } from "../src/app-factory";
 import { connectDatabase, migrateDatabase } from "../src/db";
@@ -30,7 +31,13 @@ import {
 } from "../src/db/schema";
 import { addMonths, allowanceWindow } from "../src/billing";
 import { readFileSync } from "node:fs";
-import { REQUEUE_WINDOW_MS, STALL_MS, StudioService } from "../src/service";
+import {
+  ANALYSIS_TIMEOUT_MS,
+  REQUEUE_WINDOW_MS,
+  STALL_MS,
+  StudioService,
+} from "../src/service";
+import { LiveUpdates } from "../src/live";
 import { createAuth } from "../src/auth";
 import { loadEnv } from "../src/env";
 import { startPostgres } from "../scripts/temp-postgres";
@@ -272,7 +279,10 @@ function signedCallback(
     "X-Timbrel-Signature": `sha256=${createHmac("sha256", callbackSecret).update(`${ts}.${raw}`).digest("hex")}`,
   });
 }
-const done: Extract<ModalCallback, { type: "done" }> = {
+/** A done callback that carries the full analysis (no analysisPending). */
+const done: Extract<ModalCallback, { type: "done" }> & {
+  analysis: SongAnalysis;
+} = {
   type: "done",
   result: {
     version: 1,
@@ -1751,6 +1761,347 @@ describe("songs, authentication and sweeper", () => {
       });
     } finally {
       console.log = originalLog;
+    }
+  });
+});
+
+describe("stems before analysis", () => {
+  const partial = {
+    ...done.analysis,
+    key: null,
+    chords: [],
+    sections: [],
+  };
+  const early: ModalCallback = {
+    type: "done",
+    result: done.result,
+    analysis: partial,
+    analysisPending: true,
+  };
+  const full: ModalCallback = { type: "analysis", analysis: done.analysis };
+  test("done with analysisPending is playable at once; analysis fills in later, idempotently", async () => {
+    const id = await upload(),
+      sep = await start(id);
+    expect((await signedCallback(sep, early)).status).toBe(200);
+    let detail = await (await request(`/songs/${id}`)).json();
+    expect(detail.song.status).toBe("ready");
+    expect(detail.song.job.status).toBe("done");
+    expect(detail.files.stems.vocals.stream).toBe(
+      `https://r2.test/separations/${id}/${sep}/stream/vocals.webm?get=3600`,
+    );
+    expect(detail.analysisPending).toBe(true);
+    expect(detail.analysis).toEqual(partial);
+    expect(detail.song.bpm).toBe(120);
+    expect(detail.song.key).toBeNull();
+    // Modal retries: every delivery lands the same state.
+    for (let i = 0; i < 2; i++)
+      expect((await signedCallback(sep, full)).status).toBe(200);
+    detail = await (await request(`/songs/${id}`)).json();
+    expect(detail.analysisPending).toBe(false);
+    expect(detail.analysis).toEqual(done.analysis);
+    expect(detail.song.key).toBe("A minor");
+    expect(detail.song.bpm).toBe(120);
+    expect(await used()).toBe(1);
+  });
+  test("done without analysis at all leaves bpm/key empty", async () => {
+    const id = await upload(),
+      sep = await start(id);
+    expect(
+      (
+        await signedCallback(sep, {
+          type: "done",
+          result: done.result,
+          analysis: null,
+          analysisPending: true,
+        })
+      ).status,
+    ).toBe(200);
+    const detail = await (await request(`/songs/${id}`)).json();
+    expect(detail.song.status).toBe("ready");
+    expect(detail.analysis).toBeNull();
+    expect(detail.analysisPending).toBe(true);
+    expect(detail.song.bpm).toBeNull();
+  });
+  test("a plain done (no analysisPending) is never pending", async () => {
+    const id = await upload(),
+      sep = await start(id);
+    await signedCallback(sep, done);
+    expect((await (await request(`/songs/${id}`)).json()).analysisPending).toBe(
+      false,
+    );
+  });
+  test("analysis is ignored unless the split is done; validated and signed", async () => {
+    const id = await upload(),
+      sep = await start(id);
+    expect((await signedCallback(sep, full)).status).toBe(200);
+    const [row] = await connection.db
+      .select()
+      .from(separations)
+      .where(eq(separations.id, sep));
+    expect(row!.status).toBe("queued");
+    expect(row!.analysis).toBeNull();
+    expect((await signedCallback(crypto.randomUUID(), full)).status).toBe(404);
+    expect(
+      (
+        await signedCallback(sep, {
+          type: "analysis",
+        } as unknown as ModalCallback)
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await signedCallback(sep, {
+          type: "analysis",
+          analysis: { ...done.analysis, version: 2 },
+        } as unknown as ModalCallback)
+      ).status,
+    ).toBe(400);
+    const raw = JSON.stringify(full),
+      ts = String(Math.floor(Date.now() / 1000));
+    expect(
+      (
+        await request(`/internal/modal/${sep}`, "POST", raw, "", {
+          "X-Timbrel-Timestamp": ts,
+          "X-Timbrel-Signature": `sha256=${"0".repeat(64)}`,
+        })
+      ).status,
+    ).toBe(401);
+    // A failed split takes no analysis either.
+    await signedCallback(sep, { type: "error", message: "GPU failed" });
+    await signedCallback(sep, full);
+    const [failed] = await connection.db
+      .select()
+      .from(separations)
+      .where(eq(separations.id, sep));
+    expect(failed!.analysis).toBeNull();
+  });
+  test("a late analysis for an older split doesn't overwrite the song's key", async () => {
+    const id = await upload(),
+      first = await start(id);
+    await signedCallback(first, early);
+    const second = await start(id);
+    await signedCallback(second, done);
+    await signedCallback(first, {
+      type: "analysis",
+      analysis: { ...done.analysis, key: "C major", bpm: 90 },
+    });
+    const detail = await (await request(`/songs/${id}`)).json();
+    expect(detail.song.key).toBe("A minor");
+    expect(detail.song.bpm).toBe(120);
+    const [old] = await connection.db
+      .select()
+      .from(separations)
+      .where(eq(separations.id, first));
+    expect(old!.analysis?.key).toBe("C major");
+    expect(old!.analysisPendingSince).toBeNull();
+  });
+  test("the sweeper stops waiting after 10 minutes and keeps the partial analysis", async () => {
+    const id = await upload(),
+      sep = await start(id);
+    await signedCallback(sep, early);
+    await service.sweep();
+    expect((await (await request(`/songs/${id}`)).json()).analysisPending).toBe(
+      true,
+    );
+    await connection.db
+      .update(separations)
+      .set({
+        analysisPendingSince: new Date(
+          Date.now() - ANALYSIS_TIMEOUT_MS - 60_000,
+        ),
+      })
+      .where(eq(separations.id, sep));
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      await service.sweep();
+    } finally {
+      console.warn = warn;
+    }
+    const detail = await (await request(`/songs/${id}`)).json();
+    expect(detail.analysisPending).toBe(false);
+    expect(detail.analysis).toEqual(partial);
+    expect(detail.song.status).toBe("ready");
+    // It still lands if it shows up after all.
+    await signedCallback(sep, full);
+    expect(
+      (await (await request(`/songs/${id}`)).json()).analysis.chords,
+    ).toEqual(done.analysis.chords);
+  });
+});
+describe("original playback", () => {
+  test("a signed GET of the upload from confirm on, through processing", async () => {
+    const created = await (
+      await request("/songs", "POST", {
+        title: "Test song",
+        filename: "fixture.wav",
+        size: 100,
+        mime: "audio/wav",
+        durationSec: 120,
+      })
+    ).json();
+    const id = created.song.id as string;
+    expect((await (await request(`/songs/${id}`)).json()).original).toBeNull();
+    await request(`/songs/${id}/uploaded`, "POST");
+    const original = {
+      url: `https://r2.test/uploads/alice/${id}/source?get=3600`,
+      mime: "audio/wav",
+    };
+    let detail = await (await request(`/songs/${id}`)).json();
+    expect(detail.song.status).toBe("uploaded");
+    expect(detail.original).toEqual(original);
+    const sep = await start(id);
+    detail = await (await request(`/songs/${id}`)).json();
+    expect(detail.song.status).toBe("processing");
+    expect(detail.files).toBeNull();
+    expect(detail.analysisPending).toBe(false);
+    expect(detail.original).toEqual(original);
+    await signedCallback(sep, { type: "error", message: "GPU failed" });
+    detail = await (await request(`/songs/${id}`)).json();
+    expect(detail.song.status).toBe("failed");
+    expect(detail.original).toEqual(original);
+    expect((await request(`/songs/${id}`, "GET", undefined, "bob")).status).toBe(
+      404,
+    );
+  });
+});
+/** Reads an SSE body until `until` matches the text so far (or times out). */
+async function readUntil(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  until: (text: string) => boolean,
+  state: { text: string },
+  ms = 3000,
+) {
+  const decoder = new TextDecoder();
+  const deadline = Date.now() + ms;
+  while (!until(state.text)) {
+    const left = deadline - Date.now();
+    if (left <= 0) throw new Error(`SSE timed out; got: ${state.text}`);
+    const chunk = await Promise.race([
+      reader.read(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), left)),
+    ]);
+    if (!chunk) continue;
+    if (chunk.done) throw new Error(`SSE ended; got: ${state.text}`);
+    state.text += decoder.decode(chunk.value, { stream: true });
+  }
+  return state.text;
+}
+const sseEvents = (text: string) =>
+  text
+    .split("\n\n")
+    .map((block) => {
+      const event = /^event: (.+)$/m.exec(block)?.[1];
+      const data = /^data: (.+)$/m.exec(block)?.[1];
+      return event && data ? { event, data: JSON.parse(data) } : null;
+    })
+    .filter((e): e is { event: string; data: any } => !!e);
+describe("live events (SSE)", () => {
+  test("requires a session", async () => {
+    const response = await request("/events", "GET", undefined, "");
+    expect(response.status).toBe(401);
+    expect(service.live.connections).toBe(0);
+  });
+  test("streams the user's song changes and analysis; other users see nothing", async () => {
+    const id = await upload(),
+      sep = await start(id);
+    const response = await request("/events");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    expect(response.headers.get("cache-control")).toContain("no-cache");
+    expect(response.headers.get("x-accel-buffering")).toBe("no");
+    const bob = await request("/events", "GET", undefined, "bob");
+    const reader = response.body!.getReader(),
+      bobReader = bob.body!.getReader();
+    const state = { text: "" },
+      bobState = { text: "" };
+    await readUntil(reader, (t) => t.includes(": connected"), state);
+    await readUntil(bobReader, (t) => t.includes(": connected"), bobState);
+    expect(service.live.connections).toBe(2);
+    await signedCallback(sep, {
+      type: "progress",
+      stage: "separating",
+      progress: 0.4,
+      message: "Separating",
+    });
+    await readUntil(reader, (t) => sseEvents(t).length >= 1, state);
+    const [progress] = sseEvents(state.text);
+    expect(progress!.event).toBe("song");
+    expect(progress!.data.id).toBe(id);
+    expect(progress!.data.status).toBe("processing");
+    expect(progress!.data.job).toMatchObject({
+      status: "running",
+      stage: "separating",
+      progress: 0.4,
+    });
+    await signedCallback(sep, {
+      type: "done",
+      result: done.result,
+      analysis: null,
+      analysisPending: true,
+    });
+    await signedCallback(sep, { type: "analysis", analysis: done.analysis });
+    await readUntil(
+      reader,
+      (t) => sseEvents(t).some((e) => e.event === "analysis"),
+      state,
+    );
+    const events = sseEvents(state.text);
+    expect(events.map((e) => e.event)).toEqual([
+      "song",
+      "song",
+      "song",
+      "analysis",
+    ]);
+    expect(events[1]!.data.status).toBe("ready");
+    expect(events[2]!.data.key).toBe("A minor");
+    expect(events[3]!.data).toEqual({ songId: id });
+    // Renames reach open tabs too.
+    await request(`/songs/${id}`, "PATCH", { title: "Renamed" });
+    await readUntil(reader, (t) => sseEvents(t).length >= 5, state);
+    expect(sseEvents(state.text)[4]!.data.title).toBe("Renamed");
+    expect(sseEvents(bobState.text)).toEqual([]);
+    await reader.cancel();
+    await bobReader.cancel();
+    expect(service.live.connections).toBe(0);
+  });
+  test("heartbeats, and cleanup when the client disconnects (real Bun server)", async () => {
+    const live = new LiveUpdates(),
+      controller = new AbortController();
+    const reader = live
+      .stream("carol", controller.signal, 20)
+      .body!.getReader();
+    const state = { text: "" };
+    await readUntil(reader, (t) => t.includes(": heartbeat"), state);
+    expect(live.connections).toBe(1);
+    controller.abort();
+    expect(live.connections).toBe(0);
+    // Through Bun.serve: the stream flushes per event and ends on disconnect.
+    const server = createApp(deps).listen(0);
+    try {
+      const abort = new AbortController();
+      const response = await fetch(
+        `http://localhost:${server.server!.port}/api/events`,
+        { headers: { "x-test-user": "alice" }, signal: abort.signal },
+      );
+      expect(response.status).toBe(200);
+      const http = response.body!.getReader(),
+        httpState = { text: "" };
+      await readUntil(http, (t) => t.includes(": connected"), httpState);
+      expect(service.live.connections).toBe(1);
+      const id = await upload();
+      await readUntil(http, (t) => sseEvents(t).length >= 2, httpState);
+      expect(sseEvents(httpState.text).at(-1)!.data).toMatchObject({
+        id,
+        status: "uploaded",
+      });
+      abort.abort();
+      const deadline = Date.now() + 2000;
+      while (service.live.connections && Date.now() < deadline)
+        await new Promise((r) => setTimeout(r, 20));
+      expect(service.live.connections).toBe(0);
+    } finally {
+      await server.stop(true);
     }
   });
 });
