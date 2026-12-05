@@ -108,24 +108,36 @@ export default function TransportDock({
   layout = "desktop",
   lead,
   trail,
+  analysisWaiting = false,
 }: {
   embedded?: boolean;
   layout?: MixerLayout;
   lead?: ReactNode;
   trail?: ReactNode;
+  /** Chords are still being worked out (shown instead of "No chords detected"). */
+  analysisWaiting?: boolean;
 }) {
   if (!embedded) return null;
-  return <Transport layout={layout} lead={lead} trail={trail} />;
+  return (
+    <Transport
+      layout={layout}
+      lead={lead}
+      trail={trail}
+      analysisWaiting={analysisWaiting}
+    />
+  );
 }
 
 function Transport({
   layout,
   lead,
   trail,
+  analysisWaiting,
 }: {
   layout: MixerLayout;
   lead?: ReactNode;
   trail?: ReactNode;
+  analysisWaiting: boolean;
 }) {
   const small = isSmall(layout);
   const [practiceOpen, setPracticeOpen] = useState(false);
@@ -342,7 +354,13 @@ function Transport({
                 </span>
               </>
             ) : (
-              <span>{chords.length ? "End of song" : "No chords detected"}</span>
+              <span>
+                {chords.length
+                  ? "End of song"
+                  : analysisWaiting
+                    ? "Finding chords…"
+                    : "No chords detected"}
+              </span>
             )}
           </span>
         </div>

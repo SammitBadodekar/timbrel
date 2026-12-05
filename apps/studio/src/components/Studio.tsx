@@ -647,7 +647,13 @@ export default function Studio({ songId }: { songId: string }) {
           )}
         </span>
         <span className="mx-chip-value" data-testid="key">
-          {key ? <ChordName name={key.name} /> : "Not detected"}
+          {key ? (
+            <ChordName name={key.name} />
+          ) : analysisWaiting ? (
+            "Detecting…"
+          ) : (
+            "Not detected"
+          )}
         </span>
       </div>
       <div className="mx-chip">
@@ -661,7 +667,11 @@ export default function Studio({ songId }: { songId: string }) {
           ) : null}
         </span>
         <span className="mx-chip-value" data-testid="tempo">
-          {bpm ? `${Math.round(bpm * tempo.tempoRatio)} bpm` : "Not detected"}
+          {bpm
+            ? `${Math.round(bpm * tempo.tempoRatio)} bpm`
+            : analysisWaiting
+              ? "Detecting…"
+              : "Not detected"}
         </span>
       </div>
       {map.bars.length > 1 && (
@@ -857,6 +867,7 @@ export default function Studio({ songId }: { songId: string }) {
           layout={layout}
           lead={layout === "landscape" ? back : undefined}
           trail={layout === "landscape" ? menu : undefined}
+          analysisWaiting={analysisWaiting}
         />
       </section>
       <ExportPanel />
