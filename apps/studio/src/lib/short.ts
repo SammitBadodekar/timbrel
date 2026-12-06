@@ -35,6 +35,8 @@ export interface ShortSegment {
   to: number;
   active: StemKind[];
   label: string;
+  /** Extra gain for a quiet solo, so it is as audible as the mix. */
+  boost?: number;
 }
 
 export interface ShortPlan {
@@ -53,6 +55,8 @@ export interface ShortSong {
   durationSec: number;
   peaks: Partial<Record<StemKind, number[]>>;
   cover: ImageBitmap | null;
+  /** Optional headline over the cover for the first seconds (brand posts). */
+  hook?: string;
 }
 
 const label = (kind: StemKind) => STEM_LABELS[kind] ?? kind;
@@ -82,11 +86,11 @@ export function planShort(opts: {
 }): ShortPlan {
   const { style, startSec, durationSec, kinds, song, mixer } = opts;
   const end = startSec + durationSec;
-  const loud = kinds
+  const levels = kinds
     .map((k) => ({ k, e: energy(song.peaks[k], song, startSec, end) }))
-    .filter((x) => x.e > 0.02 || !song.peaks[x.k])
-    .sort((a, b) => b.e - a.e)
-    .map((x) => x.k);
+    .sort((a, b) => b.e - a.e);
+  const level = (k: StemKind) => levels.find((x) => x.k === k)?.e ?? 0;
+  const loud = levels.filter((x) => x.e > 0.02 || !song.peaks[x.k]).map((x) => x.k);
   const order = (list: StemKind[]) => kinds.filter((k) => list.includes(k));
   const gains: Partial<Record<StemKind, number>> = {};
   for (const k of kinds) gains[k] = mixer[k]?.gain ?? 1;
@@ -123,8 +127,12 @@ export function planShort(opts: {
   }
 
   // "Other" (the leftovers) makes a dull solo; use it only when it must.
-  const named = loud.filter((k) => k !== "other"),
-    solos = (named.length >= 2 ? named : loud).slice(0, durationSec >= 25 ? 4 : 3);
+  // A solo needs a stem that is clearly playing in this part (or no peaks).
+  const strong = loud.filter(
+      (k) => !song.peaks[k] || level(k) >= Math.max(0.035, level(loud[0]!) * 0.2),
+    ),
+    named = strong.filter((k) => k !== "other"),
+    solos = (named.length >= 2 ? named : strong).slice(0, durationSec >= 25 ? 4 : 3);
   if (solos.length < 2) throw new Error("This part of the song has fewer than two stems playing. Pick another part.");
   const lanes = order(loud.slice(0, MAX_LANES));
   const intro = durationSec * 0.2,
@@ -139,6 +147,10 @@ export function planShort(opts: {
       to: intro + (i + 1) * each,
       active: [k],
       label: `${label(k)} only`,
+      // Bring a quiet solo up towards the loudest stem's level, at most 4×.
+      boost: song.peaks[k]
+        ? Math.min(4, Math.max(1, (level(loud[0]!) * 0.7) / Math.max(level(k), 1e-3)))
+        : 1,
     }),
   );
   segments.push({
@@ -319,7 +331,13 @@ export function drawShortFrame(
 
   // Title, artist and clock.
   ctx.textAlign = "left";
-  ctx.font = `700 64px ${SANS}`;
+  // Long titles shrink (down to 46 px) before they are cut.
+  let titlePx = 64;
+  ctx.font = `700 ${titlePx}px ${SANS}`;
+  while (titlePx > 46 && ctx.measureText(song.title).width > 760) {
+    titlePx -= 2;
+    ctx.font = `700 ${titlePx}px ${SANS}`;
+  }
   ctx.fillStyle = INK;
   ctx.fillText(fitText(ctx, song.title, 760), 90, 1010);
   if (song.artist) {
@@ -399,6 +417,8 @@ export function drawShortFrame(
   ctx.fillStyle = INK;
   ctx.fillRect(phx - 2, top - 14, 4, bottom - top + 28);
 
+  if (song.hook && t < HOOK_SEC) drawHook(ctx, song.hook, t);
+
   // Call to action, above the platforms' caption area.
   ctx.textAlign = "center";
   ctx.font = `500 36px ${SANS}`;
@@ -407,6 +427,38 @@ export function drawShortFrame(
   ctx.font = `700 44px ${SANS}`;
   ctx.fillStyle = INK;
   ctx.fillText(SHORT_URL, W / 2, 1768);
+}
+
+const HOOK_SEC = 3.2;
+/** Big headline on a dark band across the cover; fades out at HOOK_SEC. */
+function drawHook(ctx: CanvasRenderingContext2D, text: string, t: number) {
+  const W = SHORT_W,
+    alpha = Math.min(1, t / 0.15, (HOOK_SEC - t) / 0.35);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, alpha);
+  ctx.font = `800 76px ${SANS}`;
+  const words = text.split(/\s+/),
+    lines: string[] = [];
+  let line = "";
+  for (const w of words) {
+    const next = line ? `${line} ${w}` : w;
+    if (ctx.measureText(next).width > W - 200 && line) {
+      lines.push(line);
+      line = w;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  const lh = 92,
+    h = lines.length * lh + 70,
+    y = 590 - h / 2;
+  ctx.fillStyle = "rgba(12,10,15,0.88)";
+  roundRect(ctx, 70, y, W - 140, h, 32);
+  ctx.fill();
+  ctx.fillStyle = INK;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  lines.forEach((l, i) => ctx.fillText(l, W / 2, y + 35 + lh / 2 + i * lh));
+  ctx.restore();
 }
 
 // --- Encoding ----------------------------------------------------------------
@@ -455,7 +507,7 @@ export async function encodeShort(opts: {
       kind,
       steps: plan.segments.map((s) => ({
         at: s.from,
-        gain: s.active.includes(kind) ? (plan.gains[kind] ?? 1) : 0,
+        gain: s.active.includes(kind) ? (plan.gains[kind] ?? 1) * (s.boost ?? 1) : 0,
       })),
     })),
   });
