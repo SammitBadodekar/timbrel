@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { DropdownMenu } from "radix-ui";
-import { Check, Download, Link2, MoreHorizontal, TextQuote } from "lucide-react";
+import { Check, Clapperboard, Download, Link2, MoreHorizontal, TextQuote } from "lucide-react";
 import type { ZoomMode } from "./view";
 import "../../assets/screens/mixer.css";
 import { track } from "../../lib/analytics";
@@ -17,6 +17,7 @@ export function MoreMenu({
   onZoom,
   lyrics,
   onExport,
+  onShort,
   exportDisabled,
 }: {
   mode: ZoomMode;
@@ -27,6 +28,7 @@ export function MoreMenu({
   /** Lyrics toggle, only when it isn't in the top bar. */
   lyrics?: { open: boolean; toggle: () => void };
   onExport?: () => void;
+  onShort?: () => void;
   exportDisabled?: boolean;
 }) {
   const [open, setOpen] = useState(false),
@@ -118,6 +120,16 @@ export function MoreMenu({
             >
               <Download size={16} />
               Export stems
+            </DropdownMenu.Item>
+          )}
+          {onShort && (
+            <DropdownMenu.Item
+              className="mx-menu-item"
+              disabled={exportDisabled}
+              onSelect={onShort}
+            >
+              <Clapperboard size={16} />
+              Export as Short
             </DropdownMenu.Item>
           )}
         </DropdownMenu.Content>

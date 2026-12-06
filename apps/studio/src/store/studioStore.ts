@@ -90,6 +90,7 @@ interface State {
   lyrics: Lyrics | null;
   lyricsLoading: boolean;
   exportOpen: boolean;
+  shortOpen: boolean;
   /**
    * What plays: the uploaded original while the stems are being made, then
    * the stems. Null before anything loaded.
@@ -119,6 +120,8 @@ interface State {
   nudge: (delta: number) => void;
   openExport: () => void;
   closeExport: () => void;
+  openShort: () => void;
+  closeShort: () => void;
 }
 export const useStudioStore = create<State>((set, get) => ({
   engine: null,
@@ -139,6 +142,7 @@ export const useStudioStore = create<State>((set, get) => ({
   lyrics: null,
   lyricsLoading: false,
   exportOpen: false,
+  shortOpen: false,
   source: null,
   originalPeaks: [],
   upgrading: false,
@@ -324,6 +328,7 @@ export const useStudioStore = create<State>((set, get) => ({
       playing: false,
       countingIn: false,
       exportOpen: false,
+      shortOpen: false,
       metronome: false,
       countIn: false,
       source: null,
@@ -459,5 +464,11 @@ export const useStudioStore = create<State>((set, get) => ({
   },
   closeExport() {
     set({ exportOpen: false });
+  },
+  openShort() {
+    set({ shortOpen: true });
+  },
+  closeShort() {
+    set({ shortOpen: false });
   },
 }));

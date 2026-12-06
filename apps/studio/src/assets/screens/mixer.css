@@ -1288,6 +1288,54 @@ button.mx-step-value:hover {
   color: var(--tb-text);
 }
 
+/* --- Export as Short ------------------------------------------------------------- */
+[data-slot="dialog-content"].mx-export.mx-short {
+  max-width: 640px;
+}
+.mx-short-body {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.mx-short-preview canvas,
+.mx-short-preview video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: 14px;
+  background: #0c0a0f;
+  border: 1px solid var(--tb-edge);
+}
+.mx-short-options {
+  display: grid;
+  gap: 12px;
+}
+.mx-short .mx-export-modes {
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+}
+.mx-short-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--tb-off-10);
+  overflow: hidden;
+}
+.mx-short-progress span {
+  display: block;
+  height: 100%;
+  background: var(--tb-text);
+  transition: width 200ms linear;
+}
+@media (max-width: 599px) {
+  .mx-short-body {
+    grid-template-columns: 1fr;
+  }
+  .mx-short-preview {
+    width: min(220px, 60vw);
+    margin: 0 auto;
+  }
+}
+
 /* --- Responsive ------------------------------------------------------------------- */
 /* Library → mixer: cover rows stretch into the first lanes (shared element). */
 .mx-lane-wave {

@@ -284,6 +284,53 @@ export class StudioEngine {
     return offline.startRendering();
   }
 
+  /**
+   * Render one section of the stems for a Short: original tempo and key, each
+   * stem's gain stepping at the given times (ramped over 60 ms so solos don't
+   * click), with a short fade in and out. 48 kHz, which video encoders expect.
+   */
+  async renderSection(spec: {
+    startSec: number;
+    durationSec: number;
+    stems: { kind: StemKind; steps: { at: number; gain: number }[] }[];
+  }): Promise<AudioBuffer> {
+    const sampleRate = 48_000,
+      length = Math.ceil(spec.durationSec * sampleRate);
+    const offline = new OfflineAudioContext(2, length, sampleRate);
+    const master = offline.createGain();
+    master.connect(offline.destination);
+    const fadeIn = 0.15,
+      fadeOut = Math.min(0.8, spec.durationSec / 4);
+    master.gain.setValueAtTime(0, 0);
+    master.gain.linearRampToValueAtTime(this.mixGain, fadeIn);
+    master.gain.setValueAtTime(this.mixGain, spec.durationSec - fadeOut);
+    master.gain.linearRampToValueAtTime(0, spec.durationSec);
+    let any = false;
+    for (const { kind, steps } of spec.stems) {
+      const buffer = this.buffers.get(kind);
+      if (!buffer || !steps.length) continue;
+      any = true;
+      const source = offline.createBufferSource();
+      source.buffer = buffer;
+      const g = offline.createGain();
+      let prev = steps[0]!.gain;
+      g.gain.setValueAtTime(prev, 0);
+      for (const step of steps.slice(1)) {
+        g.gain.setValueAtTime(prev, Math.max(0, step.at - 0.03));
+        g.gain.linearRampToValueAtTime(step.gain, step.at + 0.03);
+        prev = step.gain;
+      }
+      const pan = offline.createStereoPanner();
+      pan.pan.value = this.controls.get(kind)?.pan ?? 0;
+      source.connect(g);
+      g.connect(pan);
+      pan.connect(master);
+      source.start(0, Math.max(0, spec.startSec), spec.durationSec);
+    }
+    if (!any) throw new Error("Nothing to render: the stems are not loaded.");
+    return offline.startRendering();
+  }
+
   get tempoRatio(): number {
     return this.rate;
   }

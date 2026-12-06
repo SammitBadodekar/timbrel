@@ -28,6 +28,7 @@
     "client-zip": "^2.5.0",
     "cn": "^0.4.0",
     "lucide-react": "^0.468.0",
+    "mediabunny": "^1.66.5",
     "music-metadata": "^11.9.0",
     "posthog-js": "^1.456.5",
     "radix-ui": "^1.8.1",

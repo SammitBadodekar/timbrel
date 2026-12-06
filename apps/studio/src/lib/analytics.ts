@@ -53,6 +53,13 @@ export type AnalyticsEvent =
   | "export_started"
   | "export_completed"
   | "export_failed"
+  // export as short
+  | "short_dialog_opened"
+  | "short_export_started"
+  | "short_export_completed"
+  | "short_export_failed"
+  | "short_downloaded"
+  | "short_shared"
   // billing
   | "paywall_shown"
   | "plan_selected"

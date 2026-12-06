@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ChevronDown,
+  Clapperboard,
   Download,
   Link2,
   Maximize2,
@@ -24,6 +25,7 @@ import { useStudioStore } from "../store/studioStore";
 import StemRow from "./StemRow";
 import Waveform, { waveStyle } from "./Waveform";
 import ExportPanel from "./ExportPanel";
+import ShortPanel from "./ShortPanel";
 import Lyrics from "./Lyrics";
 import TransportDock from "./TransportDock";
 import { Hint } from "./Hint";
@@ -574,6 +576,21 @@ export default function Studio({ songId }: { songId: string }) {
       Export stems
     </button>
   );
+  const openShort = () => {
+    track("short_dialog_opened", { song_id: songId, layout });
+    useStudioStore.getState().openShort();
+  };
+  const shortButton = (
+    <button
+      className="mx-btn"
+      disabled={!stemsReady}
+      title={stemsReady ? undefined : "Opens when the stems are ready"}
+      onClick={openShort}
+    >
+      <Clapperboard size={15} />
+      Export as Short
+    </button>
+  );
   const menu = (
     <MoreMenu
       mode={mode}
@@ -582,6 +599,7 @@ export default function Studio({ songId }: { songId: string }) {
       windowLabel={small ? (map.bars.length > 1 ? `${WINDOW_BARS} bars` : "30 seconds") : undefined}
       lyrics={small ? { open: lyricsOpen, toggle: toggleLyrics } : undefined}
       onExport={small ? exportStems : undefined}
+      onShort={layout === "desktop" ? undefined : openShort}
       exportDisabled={!stemsReady}
     />
   );
@@ -709,6 +727,7 @@ export default function Studio({ songId }: { songId: string }) {
                 <span className="t-text-swap">{copied ? "Link copied" : "Share"}</span>
               </button>
             </Hint>
+            {shortButton}
             {exportButton}
           </div>
         </header>
@@ -871,6 +890,7 @@ export default function Studio({ songId }: { songId: string }) {
         />
       </section>
       <ExportPanel />
+      <ShortPanel />
       {layout !== "desktop" && (
         <LaneSheet kind={sheetKind} onClose={() => setSheetKind(null)} />
       )}
