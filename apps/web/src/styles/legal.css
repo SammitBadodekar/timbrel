@@ -22,7 +22,7 @@
   --stem-drums: #2f6bff;
   --stem-bass: #7b4dff;
 
-  --font-sans: "Inter Tight Variable", "Inter Tight", system-ui, sans-serif;
+  --font-sans: "Inter Tight Variable", "Inter Tight", "Inter Tight Fallback", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

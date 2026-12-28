@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import "./shell.css";
 
 export type DemoMode = "poster" | "start" | "play";
+type SceneComponent = ComponentType<{ mode: DemoMode }>;
 
 /**
  * The host for one landing demo.
  *
  * - Before hydration the island's server HTML is the demo's poster (a still
  *   of its result, filmed from the scene), so the first paint already shows
- *   the story's payoff. After hydration the scene mounts on that same poster.
+ *   the story's payoff. The scene (code and CSS) loads after hydration and
+ *   mounts on that same poster; if it can't load, the poster stays.
  * - On a wide screen the story plays once when the stage is at least half in
  *   view, then holds its end frame. On a phone the poster (the key state)
  *   stays until someone taps "Play demo".
@@ -26,7 +28,8 @@ export function DemoShell({
   label,
   ratio,
   compactRatio,
-  render,
+  scene,
+  eager = false,
   link,
 }: {
   name: string;
@@ -35,11 +38,17 @@ export function DemoShell({
   label: string;
   ratio: string;
   compactRatio: string;
-  /** "poster": the end-state still; "start": the first frame, waiting; "play": the story. */
-  render: (mode: DemoMode) => ReactNode;
+  /**
+   * Loads the scene; undefined on the server. Its modes are "poster": the
+   * end-state still; "start": the first frame, waiting; "play": the story.
+   */
+  scene: (() => Promise<{ default: SceneComponent }>) | undefined;
+  /** Fetch the poster at once: for the demo that shows in the first screen. */
+  eager?: boolean;
   link?: { href: string; label: string };
 }) {
-  const [mounted, setMounted] = useState(false);
+  const [Scene, setScene] = useState<SceneComponent | null>(null);
+  const mounted = Scene !== null;
   const [run, setRun] = useState(0);
   // Bumped only by Replay: autoplay plays in place, with no remount or fade.
   const [take, setTake] = useState(0);
@@ -52,7 +61,17 @@ export function DemoShell({
   runRef.current = run;
 
   useEffect(() => {
-    setMounted(true);
+    let live = true;
+    scene?.().then(
+      (m) => live && setScene(() => m.default),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [scene]);
+
+  useEffect(() => {
     const phone = window.matchMedia("(max-width: 631px)");
     setWide(!phone.matches);
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -128,8 +147,10 @@ export function DemoShell({
     <div className="tb-demo" data-demo={name}>
       {controls}
       <div ref={host} className="tb-demo-stage" data-hidden={hidden || undefined} role="img" aria-label={label}>
-        {mounted ? (
-          <div key={take}>{render(playing ? "play" : wide && !reduced ? "start" : "poster")}</div>
+        {Scene ? (
+          <div key={take}>
+            <Scene mode={playing ? "play" : wide && !reduced ? "start" : "poster"} />
+          </div>
         ) : (
           <div
             className="tb-placeholder"
@@ -137,7 +158,13 @@ export function DemoShell({
           >
             <picture>
               <source media="(max-width: 631px)" srcSet={`/demos/${name}-compact.webp`} />
-              <img src={`/demos/${name}-wide.webp`} alt="" decoding="async" />
+              <img
+                src={`/demos/${name}-wide.webp`}
+                srcSet={`/demos/${name}-wide-1x.webp 1x, /demos/${name}-wide.webp 2x`}
+                alt=""
+                loading={eager ? "eager" : "lazy"}
+                decoding="async"
+              />
             </picture>
           </div>
         )}

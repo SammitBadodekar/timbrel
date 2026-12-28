@@ -220,7 +220,8 @@
 
 /*
  * Hero entrance: transitions.dev texts-reveal (500ms, 12px rise, 3px blur,
- * 60ms stagger). The call to action is on screen from the first paint.
+ * 60ms stagger), minus its fade: the headline is readable from the first
+ * paint, and only settles into place.
  */
 @media (prefers-reduced-motion: no-preference) {
   .hero-title .line,
@@ -243,24 +244,20 @@
 }
 @keyframes rise {
   from {
-    opacity: 0;
     transform: translateY(12px);
     filter: blur(3px);
   }
   to {
-    opacity: 1;
     transform: none;
     filter: none;
   }
 }
 @keyframes rise-sm {
   from {
-    opacity: 0;
     transform: translateY(8px);
     filter: blur(3px);
   }
   to {
-    opacity: 1;
     transform: none;
     filter: none;
   }

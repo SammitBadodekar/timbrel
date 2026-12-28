@@ -1,7 +1,8 @@
 /**
  * Landing-page analytics (PostHog, cookieless) and error reports (Sentry).
  * Keys are build-time PUBLIC_* env; unset (local dev) means nothing loads.
- * Both libraries load after the page is idle, so they never cost first paint.
+ * Both libraries load once the page has loaded and is idle, so they never
+ * compete with first paint, the fonts or the demos for bandwidth.
  *
  * Events: $pageview / $pageleave, cta_clicked {location, plan}, pricing_period_toggled,
  * faq_opened {question}, section_viewed {section}. PostHog's cookieless
@@ -81,8 +82,8 @@ function wireEvents() {
 
 async function load() {
   if (SENTRY_DSN) {
-    const Sentry = await import("@sentry/browser");
-    Sentry.init({
+    const { init } = await import("./sentry");
+    init({
       dsn: SENTRY_DSN,
       release: RELEASE,
       environment: import.meta.env.MODE,
@@ -118,6 +119,10 @@ async function load() {
 if (POSTHOG_KEY || SENTRY_DSN) {
   if (POSTHOG_KEY) wireEvents();
   const start = () => void load().catch(() => {});
-  if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 3000 });
-  else setTimeout(start, 1500);
+  const whenIdle = () => {
+    if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 3000 });
+    else setTimeout(start, 1500);
+  };
+  if (document.readyState === "complete") whenIdle();
+  else window.addEventListener("load", whenIdle, { once: true });
 }

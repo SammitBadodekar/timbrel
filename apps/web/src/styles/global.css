@@ -27,7 +27,7 @@
   --stem-strings: #0aa2c0;
   --stem-other: #8e9198;
 
-  --font-sans: "Inter Tight Variable", "Inter Tight", system-ui, sans-serif;
+  --font-sans: "Inter Tight Variable", "Inter Tight", "Inter Tight Fallback", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
   --font-display: "Instrument Serif", Georgia, serif;
 

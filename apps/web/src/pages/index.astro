@@ -1,8 +1,7 @@
 ---
-import "@fontsource-variable/inter-tight";
-import "@fontsource/geist-mono/400.css";
-import "@fontsource/geist-mono/500.css";
-import "@fontsource/instrument-serif/400-italic.css";
+import interTight from "@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2?url";
+import instrumentSerif from "@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url";
+import "../styles/fonts.css";
 import "../styles/global.css";
 import "../styles/landing.css";
 
@@ -38,6 +37,8 @@ const arrow = `<svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fil
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{TITLE}</title>
     <meta name="description" content={DESCRIPTION} />
+    <link rel="preload" as="font" type="font/woff2" href={interTight} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={instrumentSerif} crossorigin />
     <link rel="canonical" href={`${SITE_URL}/`} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -51,9 +52,6 @@ const arrow = `<svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fil
     <meta name="twitter:card" content="summary_large_image" />
     <script is:inline>
       document.documentElement.classList.add("js");
-    </script>
-    <script>
-      import "../lib/analytics";
     </script>
   </head>
   <body>
@@ -106,8 +104,10 @@ const arrow = `<svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fil
       </section>
 
       <!-- ── Demo 1: split ───────────────────────────────────────────── -->
+      {/* No data-enter here: this section starts on the first screen, so it must
+          not wait for a script to show. Its paragraph is the phone's LCP. */}
       <section id="split" class="feature wrap" aria-labelledby="split-title">
-        <div class="feature-copy" data-enter>
+        <div class="feature-copy">
           <p class="eyebrow">01 · Split</p>
           <h2 id="split-title">Choose what you want to hear.</h2>
           <p class="feature-lede">
@@ -115,8 +115,8 @@ const arrow = `<svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fil
             song. <span class="nowrap">1–6</span> stems count as one song from your month.{" "}<span class="nowrap">7–12</span> count as two.
           </p>
         </div>
-        <div class="feature-demo" id="demo-split" data-enter style="--d:1">
-          <SplitDemo client:idle label="Demo: Night drive.mp3 is uploaded, a seventh stem is picked so it counts as 2 songs, and the song splits into eight coloured lanes, one per instrument." />
+        <div class="feature-demo" id="demo-split">
+          <SplitDemo client:settled label="Demo: Night drive.mp3 is uploaded, a seventh stem is picked so it counts as 2 songs, and the song splits into eight coloured lanes, one per instrument." />
         </div>
       </section>
 
@@ -136,7 +136,7 @@ const arrow = `<svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fil
           </ul>
         </div>
         <div class="feature-demo" id="demo-practice" data-enter style="--d:1">
-          <PracticeDemo client:idle label="Demo: in the mixer the bass is soloed, the chorus is looped, and the speed drops to 80% while the tempo reads 74 bpm." />
+          <PracticeDemo client:settled label="Demo: in the mixer the bass is soloed, the chorus is looped, and the speed drops to 80% while the tempo reads 74 bpm." />
         </div>
       </section>
 
@@ -151,7 +151,7 @@ const arrow = `<svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fil
           </p>
         </div>
         <div class="feature-demo" id="demo-link" data-enter style="--d:1">
-          <LinkDemo client:idle label="Demo: a Spotify link is pasted, the song Slow Season by Harbor Lights is matched and added to the library, and Choose stems opens the stem picker." />
+          <LinkDemo client:settled label="Demo: a Spotify link is pasted, the song Slow Season by Harbor Lights is matched and added to the library, and Choose stems opens the stem picker." />
         </div>
       </section>
 
@@ -221,6 +221,10 @@ const arrow = `<svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fil
       const onScroll = () => nav?.toggleAttribute("data-scrolled", window.scrollY > 8);
       onScroll();
       window.addEventListener("scroll", onScroll, { passive: true });
+    </script>
+    {/* Last: module scripts run in order, so an external one any earlier holds up the reveal above. */}
+    <script>
+      import "../lib/analytics";
     </script>
   </body>
 </html>

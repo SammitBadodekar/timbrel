@@ -1,10 +1,10 @@
 # Rehearsal: Timbrel landing demos (L2 convergence, FIXES-L2)
 
-There are three stageshow scenes, each a React island (`client:visible`) in `src/pages/index.astro`:
+There are three stageshow scenes, each a React island (`client:settled`: after the page has loaded, within 800px of the screen; `src/lib/client-settled.ts`) in `src/pages/index.astro`:
 `src/demos/SplitScene.tsx`, `PracticeScene.tsx` and `LinkScene.tsx`. `*Demo.tsx` wraps each one in
 `DemoShell.tsx`, which provides:
 
-- **Before hydration.** The island's server HTML is the scene's poster, a still of its key state (`public/demos/<demo>-{wide,compact}.webp`). Refresh the posters with `node tools/posters.mjs` while the dev server runs.
+- **Before hydration.** The island's server HTML is the scene's poster, a still of its key state (`public/demos/<demo>-{wide,wide-1x,compact}.webp`). The scene's code and CSS load only after hydration, and the build fails if that CSS goes missing (`astro.config.mjs`). Refresh the posters with `node tools/posters.mjs` while the dev server runs.
 - **The control strip (M2).** A 44px strip at the **top** of every preview, outside the faux UI, holding one ghost pill: "Play split demo", "Play practice demo" or "Play link demo", then "Replay" once it has played. A tap lights the pill for 150ms. Split also carries a real "See the mixer →" link that scrolls to `#practice` (S4).
 - **Wide screens.** The story plays once when the stage is at least half in view, then holds its end frame.
 - **Phones (<632px).** The poster is the key state. The story plays only after a tap on the pill.
