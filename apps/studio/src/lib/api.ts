@@ -16,12 +16,25 @@ import { track } from "./analytics";
 import { forgetSong } from "./stemCache";
 export { ApiError, allowanceError } from "./errors";
 export const MOCK = import.meta.env.VITE_MOCK === "1";
+declare global {
+  interface Window {
+    /** `/me`, asked for by the HTML before this code loaded (vite.config.ts). */
+    __me?: Promise<Response | undefined>;
+  }
+}
+/** The HTML's early `/me` answer, once; undefined if there is none. */
+function earlyMe() {
+  const early = window.__me;
+  window.__me = undefined;
+  return early;
+}
 async function request<T>(
   path: string,
   method = "GET",
   body?: unknown,
+  early?: Promise<Response | undefined>,
 ): Promise<T> {
-  const response = await fetch(`/api${path}`, {
+  const response = (await early) ?? await fetch(`/api${path}`, {
     method,
     credentials: "same-origin",
     headers:
@@ -40,7 +53,7 @@ async function request<T>(
 }
 const song = (id: string) => `/songs/${encodeURIComponent(id)}`;
 const real = {
-  me: () => request<Me>("/me"),
+  me: () => request<Me>("/me", "GET", undefined, earlyMe()),
   songs: () => request<{ songs: SongSummary[] }>("/songs"),
   song: (id: string) => request<SongDetail>(song(id)),
   createSong: (input: NewSong) =>

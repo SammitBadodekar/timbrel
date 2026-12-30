@@ -35,7 +35,9 @@ import {
   ANALYSIS_TIMEOUT_MS,
   REQUEUE_WINDOW_MS,
   STALL_MS,
+  LOST_SUBMISSION_MS,
   StudioService,
+  submissionsIdle,
 } from "../src/service";
 import { LiveUpdates } from "../src/live";
 import { createAuth } from "../src/auth";
@@ -46,6 +48,8 @@ let pg: Awaited<ReturnType<typeof startPostgres>>,
 let deps: Dependencies,
   app: ReturnType<typeof createApp>,
   service: StudioService;
+/** Holds Modal's answer back, like its intake waking up. */
+let modalGate: Promise<void> | undefined;
 let spawnFails = false,
   requeueResult: "move" | "stay" | "fail" = "move",
   pollStatus: "running" | "done" | "error" | "unknown" = "running";
@@ -116,6 +120,7 @@ beforeAll(async () => {
     modal: {
       start: async (input) => {
         modalStarts.push(input);
+        await modalGate;
         if (spawnFails) throw new Error("mock Modal failure");
         return { callId: `call-${input.separationId}` };
       },
@@ -162,6 +167,7 @@ afterAll(async () => {
   pg?.stop();
 });
 beforeEach(async () => {
+  await submissionsIdle();
   await connection.db.execute(
     sql`TRUNCATE projects, separations, songs, purchases, credit_ledger, credit_balances, session, account, verification, "user" CASCADE`,
   );
@@ -266,6 +272,7 @@ async function start(id: string) {
     stems: ["vocals"],
   });
   expect(response.status).toBe(200);
+  await submissionsIdle();
   return (await response.json()).separation.id as string;
 }
 function signedCallback(
@@ -336,15 +343,60 @@ describe("allowance and separation concurrency (real Postgres)", () => {
       error: "allowance_exhausted",
     });
     expect(await used()).toBe(3);
+    await submissionsIdle();
     expect(modalStarts).toHaveLength(2);
   });
-  test("Modal spawn failure marks error and gives the song back in the request", async () => {
+  test("the response doesn't wait for Modal; cancel meanwhile stops the job", async () => {
+    const id = await upload();
+    let answer!: () => void;
+    modalGate = new Promise((resolve) => (answer = resolve));
+    try {
+      const response = await request(`/songs/${id}/separations`, "POST", {
+        stems: ["vocals"],
+      });
+      expect(response.status).toBe(200);
+      const { separation } = await response.json();
+      expect(separation.status).toBe("queued");
+      // Still being handed over: the sweeper must leave it alone.
+      await connection.db
+        .update(separations)
+        .set({ createdAt: new Date(Date.now() - LOST_SUBMISSION_MS - 1000) });
+      await service.sweep();
+      expect((await connection.db.select().from(separations))[0]!.status).toBe("queued");
+      expect(
+        (await request(`/songs/${id}/separations/cancel`, "POST")).status,
+      ).toBe(200);
+      expect(cancels).toEqual([]);
+      answer();
+      await submissionsIdle();
+      expect(cancels).toEqual([`call-${separation.id}`]);
+      expect(await used()).toBe(0);
+    } finally {
+      answer();
+      modalGate = undefined;
+    }
+  });
+  test("a job whose hand-over was lost in a restart fails and gives the song back", async () => {
+    const id = await upload();
+    await start(id);
+    await connection.db.update(separations).set({ modalCallId: null });
+    await service.sweep();
+    expect((await connection.db.select().from(separations))[0]!.status).toBe("queued");
+    await connection.db
+      .update(separations)
+      .set({ createdAt: new Date(Date.now() - LOST_SUBMISSION_MS - 1000) });
+    await service.sweep();
+    expect((await connection.db.select().from(separations))[0]!.status).toBe("error");
+    expect(await used()).toBe(0);
+  });
+  test("Modal spawn failure marks error and gives the song back", async () => {
     const id = await upload();
     spawnFails = true;
     expect(
       (await request(`/songs/${id}/separations`, "POST", { stems: ["vocals"] }))
         .status,
-    ).toBe(502);
+    ).toBe(200);
+    await submissionsIdle();
     expect(await used()).toBe(0);
     expect((await connection.db.select().from(separations))[0]!.status).toBe(
       "error",

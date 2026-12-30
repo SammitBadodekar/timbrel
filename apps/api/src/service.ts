@@ -31,6 +31,7 @@ import {
 } from "./db/schema";
 import type { ModalClient, StorageClient } from "./clients";
 import { ApiError, fail } from "./errors";
+import { reportError } from "./monitoring";
 import { Billing, DEFAULT_MONTHLY_ALLOWANCE } from "./billing";
 import { LiveUpdates } from "./live";
 import {
@@ -92,6 +93,17 @@ const HAS_SOURCE = new Set<Song["status"]>([
   "ready",
   "failed",
 ]);
+/** A queued job without a Modal call id is lost after this (API restarted). */
+export const LOST_SUBMISSION_MS = 3 * 60_000;
+/**
+ * Jobs being handed to Modal right now, by separation id. Shared by every
+ * StudioService in the process (routes and sweeper each have their own).
+ */
+const submissions = new Map<string, Promise<void>>();
+/** Resolves once no job is being handed to Modal (shutdown, tests). */
+export async function submissionsIdle() {
+  while (submissions.size) await Promise.all(submissions.values());
+}
 export class StudioService {
   readonly billing: Billing;
   readonly live: LiveUpdates;
@@ -366,35 +378,54 @@ export class StudioService {
         .where(eq(songs.id, id));
       return { song, separation: separation! };
     });
+    // Modal can take seconds to answer (its intake sleeps when idle), so the
+    // response doesn't wait: the song page opens on the queued job.
+    const submission = this.submitSeparation(created.song, separationId, stems)
+      .catch((error) => console.error("[separate]", separationId, error))
+      .finally(() => submissions.delete(separationId));
+    submissions.set(separationId, submission);
+    await this.publishSong(id);
+    return {
+      separation: separationSummary(created.separation),
+      plan: await this.billing.plan(userId),
+    };
+  }
+  /** Hands a new job to Modal; a refusal fails the job and gives it back. */
+  private async submitSeparation(
+    song: Song,
+    separationId: string,
+    stems: Separation["stems"],
+  ) {
+    let callId: string;
     try {
-      const result = await this.deps.modal.start({
+      ({ callId } = await this.deps.modal.start({
         separationId,
-        inputKey: created.song.inputKey,
+        inputKey: song.inputKey,
         stems,
-        outputPrefix: `separations/${id}/${separationId}`,
+        outputPrefix: `separations/${song.id}/${separationId}`,
         callbackUrl: `${this.deps.publicUrl}/api/internal/modal/${separationId}`,
-      });
-      if (!result.callId) throw new Error("Missing Modal callId");
-      await this.db
-        .update(separations)
-        .set({ modalCallId: result.callId })
-        .where(eq(separations.id, separationId));
-    } catch {
+      }));
+      if (!callId) throw new Error("Missing Modal callId");
+    } catch (error) {
+      console.error("[separate] Modal refused", separationId, error);
+      reportError(error, { source: "submitSeparation", separationId });
       await this.callback(separationId, {
         type: "error",
         message: "Could not start separation. Nothing was used.",
       });
-      fail(502, "modal_unavailable");
+      return;
     }
-    const [current] = await this.db
-      .select()
-      .from(separations)
-      .where(eq(separations.id, separationId));
-    await this.publishSong(id);
-    return {
-      separation: separationSummary(current!),
-      plan: await this.billing.plan(userId),
-    };
+    const [saved] = await this.db
+      .update(separations)
+      .set({ modalCallId: callId })
+      .where(eq(separations.id, separationId))
+      .returning({ status: separations.status });
+    // Canceled or deleted while Modal was answering: stop the GPU job too.
+    if (saved?.status === "error")
+      await this.deps.modal.cancel?.(callId).catch((error) => {
+        console.warn("[cancel]", separationId, error);
+        return false;
+      });
   }
   /**
    * Gives a failed job's usage back. Free/Pro usage is counted from jobs that
@@ -918,12 +949,37 @@ export class StudioService {
       await this.publishSong(songId, true);
     }
   }
+  /** Jobs whose hand-over to Modal died with an earlier API process. */
+  private async failLostSubmissions() {
+    const lost = await this.db
+      .select({ id: separations.id })
+      .from(separations)
+      .where(
+        and(
+          eq(separations.status, "queued"),
+          isNull(separations.modalCallId),
+          lt(separations.createdAt, new Date(this.now - LOST_SUBMISSION_MS)),
+        ),
+      );
+    for (const { id } of lost) {
+      if (submissions.has(id)) continue;
+      try {
+        await this.callback(id, {
+          type: "error",
+          message: "Could not start separation. Nothing was used.",
+        });
+      } catch (error) {
+        console.error("[sweeper] lost submission", id, error);
+      }
+    }
+  }
   async sweep() {
     try {
       await this.expireAnalysis();
     } catch (error) {
       console.error("[sweeper] analysis timeout", error);
     }
+    await this.failLostSubmissions();
     const stale = await this.db
       .select()
       .from(separations)

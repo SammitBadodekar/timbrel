@@ -1,8 +1,15 @@
 import { QueryClient, queryOptions } from "@tanstack/react-query";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 export const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: 1, staleTime: 10_000, refetchOnWindowFocus: false },
+    queries: {
+      // A 4xx (signed out, not found) says the same thing a second later.
+      retry: (failures, error) =>
+        failures < 1 &&
+        !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+      staleTime: 10_000,
+      refetchOnWindowFocus: false,
+    },
   },
 });
 /** `/me`: user, plan and feature flags. Plan hooks live in ./billing. */

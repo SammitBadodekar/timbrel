@@ -16,23 +16,38 @@ export const authClient = createAuthClient({
 const signedOut = (error: unknown) =>
   (error instanceof ApiError && error.status === 401) ||
   (error as { status?: number }).status === 401;
+/** Tells the next page load whether to fetch the sign-in page early. */
+function remember(signedIn: boolean) {
+  try {
+    if (signedIn) localStorage.setItem("timbrel-signed-in", "1");
+    else localStorage.removeItem("timbrel-signed-in");
+  } catch {
+    // Storage blocked: the next load just skips the head start.
+  }
+}
 export async function requireAuth() {
   const known = queryClient.getQueryData(meQuery.queryKey);
   const fresh = queryClient.fetchQuery(meQuery).then((me) => {
     identify(me);
+    remember(true);
     return me;
   });
   // Already signed in: change pages now and check the session behind it.
   if (known) {
     void fresh.catch((error) => {
-      if (signedOut(error)) window.location.assign("/login");
+      if (!signedOut(error)) return;
+      remember(false);
+      window.location.assign("/login");
     });
     return { me: known };
   }
   try {
     return { me: await fresh };
   } catch (error) {
-    if (signedOut(error)) throw redirect({ to: "/login" });
+    if (signedOut(error)) {
+      remember(false);
+      throw redirect({ to: "/login" });
+    }
     throw error;
   }
 }
@@ -116,6 +131,7 @@ export async function signOut() {
   }
   track("signed_out");
   resetIdentity();
+  remember(false);
   await clearStemCache();
   window.location.assign("/login");
 }

@@ -1,7 +1,7 @@
 import { stat } from "node:fs/promises";
 import { app, importer, runtime } from "./app";
 import { migrateDatabase } from "./db";
-import { startSweeper, StudioService } from "./service";
+import { startSweeper, StudioService, submissionsIdle } from "./service";
 import { flushMonitoring, reportError } from "./monitoring";
 await migrateDatabase(runtime.env.databaseUrl);
 // Imports run in-process: whatever was importing before this boot is lost.
@@ -31,6 +31,8 @@ async function shutdown() {
   stopping = true;
   stopSweeper();
   await app.stop();
+  // Let jobs being handed to Modal save their call id; Docker allows 10 s.
+  await Promise.race([submissionsIdle(), Bun.sleep(7_000)]);
   await runtime.client.end();
   await flushMonitoring();
   process.exit(0);

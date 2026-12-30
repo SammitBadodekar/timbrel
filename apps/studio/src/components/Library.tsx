@@ -6,7 +6,7 @@ import { ArrowDownUp, ChevronDown, Search, Trash2 } from "lucide-react";
 import { MAX_SONG_SECONDS, MAX_UPLOAD_BYTES } from "@core/web";
 import type { StemKind } from "@core/stems";
 import type { ArtworkType, NewSong, PlanState, SongSummary } from "../lib/api-types";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { feedbackSound } from "../lib/feedback";
 import { allowanceError, api, ApiError, uploadArtwork, uploadFile } from "../lib/api";
 import { meQuery, songsQuery, queryClient } from "../lib/queries";
@@ -82,7 +82,8 @@ function inViewport(el: Element) {
 export default function Library() {
   const { data, isPending, error } = useQuery(songsQuery),
     { data: me } = useQuery(meQuery);
-  const navigate = useNavigate();
+  const navigate = useNavigate(),
+    router = useRouter();
   /** The original plays in the mixer while its stems are being made. */
   const openMixer = (songId: string) =>
     void navigate({ to: "/songs/$songId", params: { songId } });
@@ -227,11 +228,15 @@ export default function Library() {
     if (target) {
       // Existing upload ("Not separated"): no file to send, just start the job.
       await startSplit(target, stems);
-      await queryClient.invalidateQueries({ queryKey: ["songs"] });
       openMixer(target.id);
+      void queryClient.invalidateQueries({ queryKey: ["songs"] });
       return;
     }
     if (!metadata || !file) return;
+    // The mixer's code loads during the upload, so the page opens at once.
+    void router
+      .loadRouteChunk(router.routesById["/_authenticated/songs/$songId"])
+      ?.catch(() => {});
     const created = pendingSongId.current
       ? { song: (await api.song(pendingSongId.current)).song, upload: null }
       : await api.createSong(metadata);
@@ -279,9 +284,9 @@ export default function Library() {
         return;
       }
       await startSplit(created.song, stems);
-      await queryClient.invalidateQueries({ queryKey: ["songs"] });
       pendingSongId.current = null;
       openMixer(id);
+      void queryClient.invalidateQueries({ queryKey: ["songs"] });
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") {
         // Cancelled while uploading: nothing was used; drop the row.
