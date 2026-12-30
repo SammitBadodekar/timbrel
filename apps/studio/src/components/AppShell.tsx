@@ -42,7 +42,20 @@ function Sidebar() {
     { data: songs } = useQuery(songsQuery),
     { plan } = usePlan();
   const [sounds, setSounds] = useState(soundsEnabled),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [opening, setOpening] = useState(false);
+  const managePlan = async () => {
+    setError("");
+    setOpening(true);
+    try {
+      const { url } = await api.portal();
+      window.location.assign(url);
+    } catch {
+      setError("We couldn’t open your billing page. Try again in a moment.");
+    } finally {
+      setOpening(false);
+    }
+  };
   const ready = (songs?.songs || []).filter((s) => s.status === "ready");
   const name = me?.user.name || me?.user.email || "";
   // One DOM for every width (library.css restyles it): desktop sidebar,
@@ -123,17 +136,22 @@ function Sidebar() {
             >
               Interface sounds
             </DropdownMenuCheckboxItem>
-            {plan?.tier === "pro" ? (
+            {plan?.tier === "pro" && !plan.period ? (
+              // Pro we gave the account: there is no subscription behind it.
+              <DropdownMenuLabel className="tb-menu-note">
+                Pro is free on this account, so there’s no billing to manage.
+              </DropdownMenuLabel>
+            ) : plan?.tier === "pro" ? (
               <DropdownMenuItem
-                onClick={() =>
-                  void api
-                    .portal()
-                    .then(({ url }) => window.location.assign(url))
-                    .catch((e) => setError((e as Error).message))
-                }
+                disabled={opening}
+                onSelect={(e) => {
+                  // Stay open until the billing page takes over.
+                  e.preventDefault();
+                  void managePlan();
+                }}
               >
                 <Receipt size={15} />
-                Manage plan
+                {opening ? "Opening…" : "Manage plan"}
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem onClick={() => openPaywall({ origin: "upgrade" })}>
