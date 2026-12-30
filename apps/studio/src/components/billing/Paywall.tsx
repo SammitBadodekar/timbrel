@@ -48,7 +48,7 @@ import "../../assets/screens/billing.css";
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const PERIODS: BillingPeriod[] = ["yearly", "monthly"];
 const INCLUDES: [string[], string[]] = [
-  ["Up to 12 stems, 60 instruments", "Spotify links and uploads"],
+  ["Up to 12 stems, 60 instruments", "MP3, WAV, FLAC, M4A uploads"],
   ["Practice mixer: loop, tempo, pitch", "Export every stem", "Failed splits never count"],
 ];
 const shortStem = (k: StemKind) =>
