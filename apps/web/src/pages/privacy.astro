@@ -55,7 +55,7 @@ const toc = [
     </ul>
     <h3>Your content</h3>
     <ul>
-      <li><strong>Audio you add</strong>: files you upload, and recordings we fetch when you paste a Spotify link, with details such as title, artist, file type, length and the link itself.</li>
+      <li><strong>Audio you add</strong>: files you upload, with details such as title, artist, file type and length.</li>
       <li><strong>What we make from it</strong>: separated stems, analysis (tempo, key, beats, chords and sections), lyrics we look up for the song, and your saved mixer settings.</li>
     </ul>
     <p>
@@ -227,11 +227,6 @@ const toc = [
           <td data-label="Role">“Sign in with Google”, if you choose it</td>
           <td data-label="Data">Name, email address, profile picture, account identifier</td>
         </tr>
-        <tr>
-          <th scope="row">Odesli (song.link)</th>
-          <td data-label="Role">Matches a Spotify link to the same song on other platforms</td>
-          <td data-label="Data">The Spotify link you pasted (no account details)</td>
-        </tr>
       </tbody>
     </table>
     <p>
@@ -248,14 +243,9 @@ const toc = [
   <section id="lookups">
     <h2>Song lookups</h2>
     <p>
-      To import a link and add lyrics, our servers make requests to public services. These requests come from our servers,
-      not your browser, and include only song details, never your name, email or IP address:
+      To add lyrics, our servers look the song up on LRCLIB, a public lyrics service, using its title, artist and length.
+      These requests come from our servers, not your browser, and never include your name, email or IP address.
     </p>
-    <ul>
-      <li><strong>Spotify</strong>: we read the public page for the song link you pasted to get its title, artist and length.</li>
-      <li><strong>YouTube</strong>: we search for and download a matching public recording, using the song’s title and artist.</li>
-      <li><strong>LRCLIB</strong>: we look up lyrics using the song’s title, artist and length.</li>
-    </ul>
   </section>
 
   <section id="transfers">
