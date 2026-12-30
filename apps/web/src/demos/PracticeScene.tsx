@@ -104,6 +104,9 @@ async function script(a: Act<S>) {
       });
     }
   })();
+  // Stopping the stage before the script reaches `await transport` rejects this
+  // with nobody listening; the awaited beats already end the script.
+  transport.catch(() => {});
 
   await a.wait(400);
   a.mark("solo");
