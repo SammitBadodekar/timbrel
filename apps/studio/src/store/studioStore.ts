@@ -12,6 +12,7 @@ import type {
   StemMix,
 } from "../lib/api-types";
 import { api } from "../lib/api";
+import { fetchCached, keepSong } from "../lib/stemCache";
 import { StudioEngine } from "../audio/StudioEngine";
 let loadSeq = 0;
 let loadController: AbortController | null = null;
@@ -25,16 +26,20 @@ const defaults = (): ProjectState => ({
 });
 const defaultMix: StemMix = { gain: 1, muted: false, soloed: false, pan: 0 };
 type StemFiles = NonNullable<SongDetail["files"]>;
-/** Downloads every stem (Opus stream where supported, FLAC otherwise). */
+/** Loads every stem (Opus stream where supported, FLAC otherwise), from this browser's copy if it has one. */
 async function fetchStems(files: StemFiles, signal: AbortSignal) {
   const preferStream = !!document
     .createElement("audio")
     .canPlayType('audio/webm; codecs="opus"');
+  void keepSong(files.peaks);
   const bytes: Partial<Record<StemKind, ArrayBuffer>> = {};
   await Promise.all(
     Object.entries(files.stems).map(async ([name, urls]) => {
       if (!urls) return;
-      let res = await fetch(preferStream ? urls.stream : urls.flac, { signal });
+      // FLACs are too big to keep; only the streams stay in this browser.
+      let res = preferStream
+        ? await fetchCached(urls.stream, signal)
+        : await fetch(urls.flac, { signal });
       if (!res.ok && preferStream) res = await fetch(urls.flac, { signal });
       if (!res.ok)
         throw new Error(
@@ -47,7 +52,7 @@ async function fetchStems(files: StemFiles, signal: AbortSignal) {
 }
 async function fetchPeaks(files: StemFiles, signal: AbortSignal) {
   try {
-    const response = await fetch(files.peaks, { signal });
+    const response = await fetchCached(files.peaks, signal);
     if (!response.ok) return null;
     return ((await response.json()) as PeaksFile).stems;
   } catch {

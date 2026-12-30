@@ -5,6 +5,7 @@ import { api, MOCK, ApiError } from "./api";
 import { mockLogin, mockLogout } from "./mock";
 // Captures `?plan=yearly|monthly` from the landing page before routing.
 import "./billing";
+import { clearStemCache } from "./stemCache";
 import { identify, resetIdentity, track } from "./analytics";
 export const authClient = createAuthClient({
   baseURL: window.location.origin,
@@ -105,5 +106,6 @@ export async function signOut() {
   }
   track("signed_out");
   resetIdentity();
+  await clearStemCache();
   window.location.assign("/login");
 }

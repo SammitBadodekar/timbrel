@@ -22,7 +22,7 @@ const toc = [
 >
   <ul slot="summary">
     <li>We use <strong>one kind of cookie</strong>: the ones that keep you signed in to the app. They’re strictly necessary.</li>
-    <li>The app also remembers a few <strong>preferences in your browser</strong>, like whether interface sounds are on.</li>
+    <li>The app also remembers a few <strong>preferences in your browser</strong>, like whether interface sounds are on, and a copy of the stems you opened recently, so they load without downloading again.</li>
     <li><strong>No analytics cookies, advertising or social-media tracking.</strong> We count visits with cookieless analytics, and the marketing site sets no cookies of its own.</li>
     <li>That’s why there’s <strong>no cookie banner</strong>: the law doesn’t require consent for strictly necessary storage.</li>
   </ul>
@@ -70,7 +70,7 @@ const toc = [
 
   <section id="browser-storage">
     <h2>Browser storage</h2>
-    <p>The app keeps a few small values in your browser. They never leave your device and aren’t used to track you.</p>
+    <p>The app keeps a few small values, and the stems you opened recently, in your browser. They never leave your device and aren’t used to track you.</p>
     <table class="legal-table">
       <thead>
         <tr>
@@ -94,6 +94,11 @@ const toc = [
           <th scope="row"><code>timbrel-checkout-balance</code></th>
           <td data-label="Purpose">Lets the app confirm your purchase went through when you return from checkout</td>
           <td data-label="Kept">Until you close the tab (sessionStorage)</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>timbrel-stems-v1</code></th>
+          <td data-label="Purpose">Keeps the stems of the songs you opened most recently, so they play again without another download</td>
+          <td data-label="Kept">Until you sign out, delete the song in this browser or open 15 other songs (Cache Storage)</td>
         </tr>
       </tbody>
     </table>

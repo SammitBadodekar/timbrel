@@ -13,6 +13,7 @@ import type {
 import { ApiError } from "./errors";
 import { mock } from "./mock";
 import { track } from "./analytics";
+import { forgetSong } from "./stemCache";
 export { ApiError, allowanceError } from "./errors";
 export const MOCK = import.meta.env.VITE_MOCK === "1";
 async function request<T>(
@@ -123,7 +124,10 @@ const instrumented: typeof real = {
   },
   deleteSong: (id) => {
     track("song_deleted", { song_id: id });
-    return real.deleteSong(id);
+    return real.deleteSong(id).then((done) => {
+      void forgetSong(id);
+      return done;
+    });
   },
   checkout: (input) => {
     track("checkout_started", {
