@@ -30,8 +30,15 @@ function headStart(): Plugin {
         );
         const css = [...(login.viteMetadata?.importedCss ?? [])];
         const code = `(function(){var p=location.pathname;if(p!=="/login")window.__me=fetch("/api/me",{credentials:"same-origin"}).catch(function(){});var known;try{known=localStorage.getItem("timbrel-signed-in")}catch(e){}if(known)return;function add(r,h,a){var l=document.createElement("link");l.rel=r;l.href="/"+h;if(a)l.as=a;l.crossOrigin="";document.head.appendChild(l)}${JSON.stringify(js)}.forEach(function(h){add("modulepreload",h)});${JSON.stringify(css)}.forEach(function(h){add("preload",h,"style")});${JSON.stringify(fonts)}.forEach(function(h){add("preload",h,"font")})})()`;
-        // After the charset, before the stylesheet: inline scripts wait for CSS.
-        return html.replace("<title>", `<script>${code}</script><title>`);
+        // In the head, the stylesheet would hold back the first paint, so it goes
+        // after the loading logo. The app's module script still waits for it.
+        const sheet = /\s*<link rel="stylesheet"[^>]*>/g;
+        const links = (html.match(sheet) ?? []).join("");
+        return html
+          .replace(sheet, "")
+          .replace("</body>", () => `${links}</body>`)
+          // After the charset meta, which must come early in the file.
+          .replace("<title>", () => `<script>${code}</script><title>`);
       },
     },
   };

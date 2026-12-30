@@ -2,7 +2,7 @@
     <style>
       html, body { background: #0b0b0a }
       /* Shown from the first byte until React puts a page in #root. */
-      #boot { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; animation: boot-in .25s .12s ease-out forwards }
+      #boot { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; animation: boot-in .2s ease-out forwards }
       #boot svg { width: 40px; height: 40px; animation: boot-pulse 1.4s ease-in-out infinite alternate }
       #root:not(:empty) + #boot { display: none }
       @keyframes boot-in { to { opacity: 1 } }
