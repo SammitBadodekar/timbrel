@@ -46,50 +46,21 @@ test("the library keeps its dark shell until the song page is ready", async ({ p
   expect(await page.evaluate(() => (window as unknown as { bare: number }).bare)).toBe(0);
 });
 
-test("the cover's flight is never cut short, opening or closing", async ({ page }) => {
+test("changing pages is immediate: no animation in between", async ({ page }) => {
   await seed(page);
-  // Record each page transition: how long it ran and where the cover ended.
   await page.addInitScript(() => {
-    const w = window as unknown as { flights: { ms: number; left: number; types: string[] }[] };
-    w.flights = [];
+    const w = window as unknown as { animated: number };
+    w.animated = 0;
     const start = document.startViewTransition.bind(document);
     document.startViewTransition = ((arg: never) => {
-      const t = start(arg) as ViewTransition & { types?: Set<string> };
-      let began = 0,
-        left = NaN;
-      const types = [...(t.types ?? [])];
-      const follow = () => {
-        const m = getComputedStyle(document.documentElement, "::view-transition-group(track-s1)").transform;
-        if (m.startsWith("matrix")) left = new DOMMatrix(m).e;
-        if (began >= 0) requestAnimationFrame(follow);
-      };
-      void t.ready.then(() => {
-        began = performance.now();
-        follow();
-      });
-      void t.finished.then(() => {
-        w.flights.push({ ms: performance.now() - began, left, types });
-        began = -1;
-      });
-      return t;
+      w.animated++;
+      return start(arg);
     }) as typeof document.startViewTransition;
   });
   await page.goto("/");
-  const flights = () =>
-    page.evaluate(() => (window as unknown as { flights: { ms: number; left: number; types: string[] }[] }).flights);
-  const cover = page.locator('[data-song-id="s1"] .lib-cover-link');
-  const cardLeft = (await cover.boundingBox())!.x;
-
-  await cover.click();
+  await page.locator('[data-song-id="s1"] .lib-cover-link').click();
   await expect(page.getByRole("button", { name: "Play", exact: true })).toBeEnabled();
-  const headerLeft = (await page.locator(".mx-cover").boundingBox())!.x;
-  const open = (await flights()).find((f) => f.types.includes("open-song"))!;
-  expect(open.ms).toBeGreaterThan(380);
-  expect(Math.abs(open.left - headerLeft)).toBeLessThan(12);
-
   await page.getByRole("link", { name: "Back to library" }).click();
-  await expect.poll(async () => (await flights()).some((f) => f.types.includes("close-song"))).toBe(true);
-  const close = (await flights()).find((f) => f.types.includes("close-song"))!;
-  expect(close.ms).toBeGreaterThan(380);
-  expect(Math.abs(close.left - cardLeft)).toBeLessThan(12);
+  await expect(page.locator('[data-song-id="s1"]')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { animated: number }).animated)).toBe(0);
 });

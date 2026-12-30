@@ -21,7 +21,7 @@ function steady(url: string) {
   links.set(pathOf(url), { url, at: Date.now() });
   return url;
 }
-/** The song last opened: its card's cover is the one that flies back. */
+/** The song last opened: its card draws at once when you come back. */
 let lastOpened = "";
 
 /**

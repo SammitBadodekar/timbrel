@@ -1381,15 +1381,6 @@ button.mx-step-value:hover {
 }
 
 /* --- Responsive ------------------------------------------------------------------- */
-/* Library → mixer: cover rows stretch into the first lanes (shared element). */
-.mx-lane-wave {
-  view-transition-class: mx-cover;
-}
-::view-transition-group(*.mx-cover) {
-  animation-duration: 300ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 /*
  * Layouts come from `data-layout` on .mx-root (see mixer/layout.ts), so the
  * markup and these rules switch at the same breakpoints:

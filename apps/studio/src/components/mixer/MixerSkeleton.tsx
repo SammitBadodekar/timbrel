@@ -2,13 +2,12 @@ import { ArrowLeft } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { SongSummary } from "../../lib/api-types";
 import { SongCover } from "../covers/SongCover";
-import { coverTransitionName } from "../library/JobCard";
 import type { MixerLayout } from "./layout";
 
 /**
  * Mixer placeholder while the song request is pending: same frame, breathing
  * lanes. Coming from the library the song is already known, so its cover and
- * title are in place from the first frame (the cover glides over from its card).
+ * title are in place from the first frame.
  */
 export function MixerSkeleton({ song, layout }: { song?: SongSummary; layout: MixerLayout }) {
   return (
@@ -20,11 +19,7 @@ export function MixerSkeleton({ song, layout }: { song?: SongSummary; layout: Mi
           </Link>
           {song ? (
             <div className="mx-title">
-              <span
-                className="mx-cover"
-                style={{ viewTransitionName: coverTransitionName(song.id) }}
-                aria-hidden="true"
-              >
+              <span className="mx-cover" aria-hidden="true">
                 <SongCover song={song} priority />
               </span>
               <div className="mx-title-text">

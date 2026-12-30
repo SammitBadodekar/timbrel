@@ -1988,32 +1988,6 @@ h2 {
 ::view-transition-group(root) {
   animation-duration: var(--duration-fast);
 }
-/* Song cover flight: library card ⇄ mixer header (types: lib/pageTransition.ts). */
-.lib-cover-art,
-.lib-job-cover,
-.mx-cover {
-  view-transition-class: song-cover;
-}
-html:active-view-transition-type(open-song, close-song)::view-transition-group(*.song-cover) {
-  animation-duration: 420ms;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  z-index: 1;
-  overflow: clip;
-  border-radius: 9px;
-}
-/* One picture flies: the large one, so it is never a blown-up thumbnail and
-   the two never ghost over each other. */
-html:active-view-transition-type(open-song)::view-transition-old(*.song-cover),
-html:active-view-transition-type(close-song)::view-transition-new(*.song-cover) {
-  animation: none;
-  opacity: 1;
-  mix-blend-mode: normal;
-}
-html:active-view-transition-type(open-song)::view-transition-new(*.song-cover),
-html:active-view-transition-type(close-song)::view-transition-old(*.song-cover) {
-  animation: none;
-  opacity: 0;
-}
 .job-flight {
   position: fixed;
   width: 18px;

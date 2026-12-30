@@ -574,19 +574,6 @@
 ::view-transition-group(shell-sidebar) {
   animation: none;
 }
-/* The mixer has no sidebar: it leaves before the mixer's title comes in, and
-   returns once that is gone (its group has no duration for these to inherit). */
-html:active-view-transition-type(open-song)::view-transition-old(shell-sidebar) {
-  animation: lib-fade-out 120ms ease-out both;
-}
-html:active-view-transition-type(close-song)::view-transition-new(shell-sidebar) {
-  animation: lib-fade-in 200ms ease-out 100ms both;
-}
-@keyframes lib-fade-out {
-  to {
-    opacity: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .lib-spin,
   .lib-swap,

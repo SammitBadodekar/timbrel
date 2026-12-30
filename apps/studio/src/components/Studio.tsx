@@ -20,7 +20,6 @@ import { useLive } from "../lib/live";
 import { jobView } from "./library/stages";
 import { hue } from "./picker/hue";
 import { SongCover } from "./covers/SongCover";
-import { coverTransitionName } from "./library/JobCard";
 import { useStudioStore } from "../store/studioStore";
 import StemRow from "./StemRow";
 import Waveform, { waveStyle } from "./Waveform";
@@ -37,7 +36,6 @@ import { isSmall, useMixerLayout, WINDOW_BARS, type MixerLayout } from "./mixer/
 import { MoreMenu } from "./mixer/MoreMenu";
 import { LaneSheet } from "./mixer/LaneSheet";
 import { useClock } from "../lib/animation";
-import { useTransitionSettled } from "../lib/pageTransition";
 import { ago, beatMap, laneRank, spellKey } from "./mixer/music";
 import { setCountInBars, togglePlayback } from "./mixer/playback";
 import "../assets/screens/mixer.css";
@@ -257,9 +255,6 @@ export default function Studio({ songId }: { songId: string }) {
             ? 5000
             : false,
   });
-  // The cover flies in from the library first; swapping screens or decoding
-  // audio under it would cut the flight short.
-  const settled = useTransitionSettled();
   const source = useStudioStore((s) => s.source),
     upgrading = useStudioStore((s) => s.upgrading);
   const [retrying, setRetrying] = useState(false),
@@ -317,7 +312,6 @@ export default function Studio({ songId }: { songId: string }) {
   useEffect(() => {
     if (
       (data?.files || data?.original) &&
-      settled &&
       !isFetching &&
       !error &&
       loaded.current !== songId
@@ -335,7 +329,7 @@ export default function Studio({ songId }: { songId: string }) {
       useView.setState({ mode: "song" });
       void load(data);
     }
-  }, [data, isFetching, error, load, songId, settled]);
+  }, [data, isFetching, error, load, songId]);
   // Stems landed while the original plays: swap them in at the playhead
   // (or start over if the original hasn't finished loading yet).
   useEffect(() => {
@@ -478,7 +472,7 @@ export default function Studio({ songId }: { songId: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (isPending || !settled) {
+  if (isPending) {
     const known = queryClient.getQueryData(songsQuery.queryKey)?.songs.find((s) => s.id === songId);
     return <MixerSkeleton song={known} layout={layout} />;
   }
@@ -616,12 +610,7 @@ export default function Studio({ songId }: { songId: string }) {
   );
   const title = (
     <div className="mx-title">
-      {/* The Library card's cover docks here (250 ms, shared element). */}
-      <span
-        className="mx-cover"
-        style={{ viewTransitionName: coverTransitionName(songId) }}
-        aria-hidden="true"
-      >
+      <span className="mx-cover" aria-hidden="true">
         <SongCover song={data.song} priority />
       </span>
       <div className="mx-title-text">

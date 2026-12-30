@@ -1,28 +1,38 @@
 import { createAuthClient } from "better-auth/react";
 import { emailOTPClient, magicLinkClient } from "better-auth/client/plugins";
 import { redirect } from "@tanstack/react-router";
-import { api, MOCK, ApiError } from "./api";
+import { MOCK, ApiError } from "./api";
 import { mockLogin, mockLogout } from "./mock";
 // Captures `?plan=yearly|monthly` from the landing page before routing.
 import "./billing";
 import { clearStemCache } from "./stemCache";
+import { meQuery, queryClient } from "./queries";
 import { identify, resetIdentity, track } from "./analytics";
 export const authClient = createAuthClient({
   baseURL: window.location.origin,
   basePath: "/api/auth",
   plugins: [magicLinkClient(), emailOTPClient()],
 });
+const signedOut = (error: unknown) =>
+  (error instanceof ApiError && error.status === 401) ||
+  (error as { status?: number }).status === 401;
 export async function requireAuth() {
-  try {
-    const me = await api.me();
+  const known = queryClient.getQueryData(meQuery.queryKey);
+  const fresh = queryClient.fetchQuery(meQuery).then((me) => {
     identify(me);
-    return { me };
+    return me;
+  });
+  // Already signed in: change pages now and check the session behind it.
+  if (known) {
+    void fresh.catch((error) => {
+      if (signedOut(error)) window.location.assign("/login");
+    });
+    return { me: known };
+  }
+  try {
+    return { me: await fresh };
   } catch (error) {
-    if (
-      (error instanceof ApiError && error.status === 401) ||
-      (error as { status?: number }).status === 401
-    )
-      throw redirect({ to: "/login" });
+    if (signedOut(error)) throw redirect({ to: "/login" });
     throw error;
   }
 }
