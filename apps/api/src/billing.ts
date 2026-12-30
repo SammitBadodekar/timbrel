@@ -121,6 +121,8 @@ export class Billing {
     private readonly db: Database,
     private readonly clock: () => number,
     readonly monthlyAllowance = DEFAULT_MONTHLY_ALLOWANCE,
+    /** Dodo products that are Timbrel Pro. */
+    private readonly proProductIds: readonly string[] = [],
   ) {}
 
   private get now() {
@@ -296,6 +298,8 @@ export class Billing {
     const eventAt = new Date(event.timestamp);
     if (Number.isNaN(eventAt.getTime()))
       return { ok: true as const, ignored: "bad_timestamp" };
+    if (!(await this.isOurs(data)))
+      return { ok: true as const, ignored: "other_product" };
     const userId = await this.resolveUser(data);
     if (!userId) {
       console.warn(
@@ -336,6 +340,20 @@ export class Billing {
         setWhere: sql`${subscriptions.eventAt} <= ${eventAt.toISOString()}::timestamptz`,
       });
     return { ok: true as const };
+  }
+
+  /**
+   * The Dodo business is shared with other apps and its webhooks carry all of
+   * their subscriptions. A subscription already stored stays ours even if its
+   * product has since been replaced by a new one.
+   */
+  private async isOurs(data: SubscriptionEvent["data"]) {
+    if (this.proProductIds.includes(data.product_id)) return true;
+    const [known] = await this.db
+      .select({ id: subscriptions.id })
+      .from(subscriptions)
+      .where(eq(subscriptions.id, data.subscription_id));
+    return !!known;
   }
 
   private async resolveUser(data: SubscriptionEvent["data"]) {

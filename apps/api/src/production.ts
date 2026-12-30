@@ -50,6 +50,7 @@ export function createProductionDeps() {
     db,
     publicUrl: env.publicUrl,
     monthlyAllowance: env.monthlyAllowance,
+    proProductIds: [env.products.monthly, env.products.yearly].filter(Boolean),
     callbackSecret: env.callbackSecret,
     dodoWebhookSecret: env.dodoWebhookSecret,
     events,

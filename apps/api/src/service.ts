@@ -49,6 +49,8 @@ export interface ServiceDeps {
   now?: () => number;
   /** Songs per allowance month on Pro (MONTHLY_SONG_ALLOWANCE, default 150). */
   monthlyAllowance?: number;
+  /** Dodo products that are Timbrel Pro; other subscriptions are ignored. */
+  proProductIds: readonly string[];
   /**
    * Live-update hub behind `GET /api/events`. Created on first use and kept
    * on this object, so every service built from the same deps (routes,
@@ -99,6 +101,7 @@ export class StudioService {
       deps.db,
       () => this.now,
       deps.monthlyAllowance ?? DEFAULT_MONTHLY_ALLOWANCE,
+      deps.proProductIds,
     );
   }
   get db() {

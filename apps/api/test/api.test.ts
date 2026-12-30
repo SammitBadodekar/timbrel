@@ -81,6 +81,7 @@ beforeAll(async () => {
     publicUrl: "http://localhost:4100",
     callbackSecret,
     dodoWebhookSecret: webhookSecret,
+    proProductIds: ["prod_yearly", "prod_monthly"],
     auth: {
       handler: async () => new Response("auth"),
       api: {
@@ -960,6 +961,39 @@ describe("Dodo subscription webhooks", () => {
       .from(subscriptions)
       .where(eq(subscriptions.id, "sub_bob"));
     expect(row!.userId).toBe("bob");
+    expect((await plan("bob")).tier).toBe("free");
+  });
+  test("another app's subscription never grants Pro, even for a matching email", async () => {
+    const response = await signedWebhook(
+      subscriptionEvent("subscription.active", {
+        subscription_id: "sub_other_app",
+        product_id: "prod_other_app",
+        metadata: {},
+      }),
+    );
+    expect(await response.json()).toEqual({
+      ok: true,
+      ignored: "other_product",
+    });
+    expect(
+      await connection.db
+        .select()
+        .from(subscriptions)
+        .where(eq(subscriptions.id, "sub_other_app")),
+    ).toHaveLength(0);
+    expect((await plan("bob")).tier).toBe("free");
+    expect(businessEvents).toHaveLength(0);
+  });
+  test("a stored subscription keeps updating after its product is replaced", async () => {
+    await signedWebhook(
+      subscriptionEvent("subscription.active", {}, iso(-1000)),
+    );
+    await signedWebhook(
+      subscriptionEvent("subscription.expired", {
+        status: "expired",
+        product_id: "prod_retired",
+      }),
+    );
     expect((await plan("bob")).tier).toBe("free");
   });
   test("unknown users and other event types are acknowledged and ignored", async () => {

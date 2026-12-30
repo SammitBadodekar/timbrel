@@ -127,6 +127,9 @@ export function createApp(
             fail(400, "invalid_subscription");
           const sub = event as SubscriptionEvent;
           const applied = await service.billing.applySubscriptionEvent(sub);
+          // Another app's subscription: no Slack alert or analytics either.
+          if ("ignored" in applied && applied.ignored === "other_product")
+            return applied;
           const owner = sub.data.metadata?.userId;
           // Dodo retries a delivery under the same webhook-id: notify once.
           if (firstDelivery(request.headers.get("webhook-id")))

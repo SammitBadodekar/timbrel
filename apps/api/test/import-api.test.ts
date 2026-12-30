@@ -117,6 +117,7 @@ beforeAll(async () => {
     publicUrl: "http://localhost:4100",
     callbackSecret: "secret",
     dodoWebhookSecret: "whsec_dGVzdA==",
+    proProductIds: ["prod_yearly"],
     auth: {
       handler: async () => new Response("auth"),
       api: {
