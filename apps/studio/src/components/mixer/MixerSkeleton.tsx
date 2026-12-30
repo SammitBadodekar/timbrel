@@ -25,7 +25,7 @@ export function MixerSkeleton({ song, layout }: { song?: SongSummary; layout: Mi
                 style={{ viewTransitionName: coverTransitionName(song.id) }}
                 aria-hidden="true"
               >
-                <SongCover song={song} />
+                <SongCover song={song} priority />
               </span>
               <div className="mx-title-text">
                 <h1>

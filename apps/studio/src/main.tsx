@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { routeTree } from "./routeTree.gen";
 import { queryClient } from "./lib/queries";
 import { initMonitoring } from "./lib/analytics";
+import { transitionTypes } from "./lib/pageTransition";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
@@ -27,7 +28,7 @@ window.addEventListener("unhandledrejection", (e) => {
 const router = createRouter({
   routeTree,
   defaultPreload: "intent",
-  defaultViewTransition: true,
+  defaultViewTransition: { types: transitionTypes },
   scrollRestoration: true,
 });
 initMonitoring(router);

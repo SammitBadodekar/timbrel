@@ -37,6 +37,7 @@ import { isSmall, useMixerLayout, WINDOW_BARS, type MixerLayout } from "./mixer/
 import { MoreMenu } from "./mixer/MoreMenu";
 import { LaneSheet } from "./mixer/LaneSheet";
 import { useClock } from "../lib/animation";
+import { useTransitionSettled } from "../lib/pageTransition";
 import { ago, beatMap, laneRank, spellKey } from "./mixer/music";
 import { setCountInBars, togglePlayback } from "./mixer/playback";
 import "../assets/screens/mixer.css";
@@ -256,6 +257,9 @@ export default function Studio({ songId }: { songId: string }) {
             ? 5000
             : false,
   });
+  // The cover flies in from the library first; swapping screens or decoding
+  // audio under it would cut the flight short.
+  const settled = useTransitionSettled();
   const source = useStudioStore((s) => s.source),
     upgrading = useStudioStore((s) => s.upgrading);
   const [retrying, setRetrying] = useState(false),
@@ -313,6 +317,7 @@ export default function Studio({ songId }: { songId: string }) {
   useEffect(() => {
     if (
       (data?.files || data?.original) &&
+      settled &&
       !isFetching &&
       !error &&
       loaded.current !== songId
@@ -330,7 +335,7 @@ export default function Studio({ songId }: { songId: string }) {
       useView.setState({ mode: "song" });
       void load(data);
     }
-  }, [data, isFetching, error, load, songId]);
+  }, [data, isFetching, error, load, songId, settled]);
   // Stems landed while the original plays: swap them in at the playhead
   // (or start over if the original hasn't finished loading yet).
   useEffect(() => {
@@ -473,7 +478,7 @@ export default function Studio({ songId }: { songId: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (isPending) {
+  if (isPending || !settled) {
     const known = queryClient.getQueryData(songsQuery.queryKey)?.songs.find((s) => s.id === songId);
     return <MixerSkeleton song={known} layout={layout} />;
   }
@@ -617,7 +622,7 @@ export default function Studio({ songId }: { songId: string }) {
         style={{ viewTransitionName: coverTransitionName(songId) }}
         aria-hidden="true"
       >
-        <SongCover song={data.song} />
+        <SongCover song={data.song} priority />
       </span>
       <div className="mx-title-text">
       <h1>
