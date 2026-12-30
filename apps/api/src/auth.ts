@@ -4,6 +4,7 @@ import { emailOTP, magicLink } from "better-auth/plugins";
 import type { Database } from "./db";
 import * as schema from "./db/schema";
 import type { Env } from "./env";
+import { sendEmail } from "./email";
 import type { Events } from "./events";
 
 /** Codes and links share one lifetime so the email states a single expiry. */
@@ -14,7 +15,7 @@ async function sendSignInEmail(
   email: string,
   { url, otp }: { url?: string; otp?: string },
 ) {
-  if (!env.resendKey) {
+  if (!env.ses && !env.resendKey) {
     // Dev/test transport. Keep the link on its own line: tests parse it.
     if (url) console.log(`[Timbrel magic link] ${email}: ${url}`);
     if (otp) console.log(`[Timbrel sign-in code] ${email}: ${otp}`);
@@ -29,23 +30,10 @@ async function sendSignInEmail(
       "",
     );
   lines.push("The code and link expire in 5 minutes.");
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.resendKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: env.mailFrom,
-      to: [email],
-      subject: otp
-        ? `${otp} is your Timbrel sign-in code`
-        : "Sign in to Timbrel Studio",
-      text: lines.join("\n"),
-    }),
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!response.ok) throw new Error(`Resend failed (${response.status})`);
+  const subject = otp
+    ? `${otp} is your Timbrel sign-in code`
+    : "Sign in to Timbrel Studio";
+  await sendEmail(env, email, subject, lines.join("\n"));
 }
 
 /** Which sign-in created the account, from the better-auth endpoint path. */

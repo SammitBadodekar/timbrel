@@ -42,12 +42,12 @@ ssh "$HOST" "cd /opt/timbrel/deploy/kvm4 && RELEASE=$RELEASE docker compose -p t
 rsync -az --delete "$ROOT/apps/studio/dist/" "$HOST:/srv/timbrel-studio/"
 ssh "$HOST" 'chmod -R a+rX /srv/timbrel-studio'
 
-curl -fsS -o /dev/null https://studio.timbrel.samz.in/ && echo "SPA ok"
-code=$(curl -s -o /dev/null -w '%{http_code}' https://studio.timbrel.samz.in/api/me)
+curl -fsS -o /dev/null https://studio.timbrel.de/ && echo "SPA ok"
+code=$(curl -s -o /dev/null -w '%{http_code}' https://studio.timbrel.de/api/me)
 [[ "$code" == 401 ]] && echo "API ok" || { echo "API returned $code"; exit 1; }
 
 if [[ " $* " == *" --web "* ]]; then
   (cd "$ROOT/apps/web" && PUBLIC_POSTHOG_KEY="$POSTHOG_KEY" PUBLIC_POSTHOG_HOST="$POSTHOG_HOST" \
     PUBLIC_SENTRY_DSN="$SENTRY_DSN_WEB" PUBLIC_RELEASE="$RELEASE" pnpm run deploy)
-  curl -fsS -o /dev/null https://timbrel.samz.in/ && echo "Landing ok"
+  curl -fsS -o /dev/null https://timbrel.de/ && echo "Landing ok"
 fi

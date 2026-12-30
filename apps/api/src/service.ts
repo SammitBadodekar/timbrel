@@ -766,7 +766,7 @@ export class StudioService {
     const get = async (path: string) =>
       request(`https://lrclib.net/api/${path}`, {
         headers: {
-          "User-Agent": "Timbrel Studio (https://studio.timbrel.samz.in)",
+          "User-Agent": "Timbrel Studio (https://studio.timbrel.de)",
         },
         signal: AbortSignal.timeout(10_000),
       });

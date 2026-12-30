@@ -23,7 +23,7 @@ import type { StudioEngine } from "../audio/StudioEngine";
 export const SHORT_W = 1080;
 export const SHORT_H = 1920;
 export const SHORT_FPS = 30;
-export const SHORT_URL = "timbrel.samz.in";
+export const SHORT_URL = "timbrel.de";
 /** The most lanes a Short shows; quieter stems are left out. */
 const MAX_LANES = 5;
 

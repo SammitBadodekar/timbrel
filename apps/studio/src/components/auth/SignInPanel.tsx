@@ -16,8 +16,8 @@ const RESEND_AFTER_SEC = 60;
 /** Mirrors `allowedAttempts` for the emailOTP plugin in apps/api/src/auth.ts. */
 const ALLOWED_ATTEMPTS = 5;
 /** Legal pages live on the marketing site, not in the studio app. */
-const TERMS_URL = "https://timbrel.samz.in/terms";
-const PRIVACY_URL = "https://timbrel.samz.in/privacy";
+const TERMS_URL = "https://timbrel.de/terms";
+const PRIVACY_URL = "https://timbrel.de/privacy";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 type Step = "email" | "code";
 type CodeStatus = "idle" | "checking" | "accepted" | CodeFailure;

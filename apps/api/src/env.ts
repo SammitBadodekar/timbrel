@@ -43,6 +43,18 @@ export function loadEnv(
   const production = source.NODE_ENV === "production";
   const integration = (key: string) =>
     production ? required(key) : source[key]?.trim() || "";
+  const sesKeyId = source.SES_ACCESS_KEY_ID?.trim(),
+    sesSecret = source.SES_SECRET_ACCESS_KEY?.trim();
+  if (!!sesKeyId !== !!sesSecret)
+    throw new Error("Set both SES_ACCESS_KEY_ID and SES_SECRET_ACCESS_KEY");
+  const ses =
+    sesKeyId && sesSecret
+      ? {
+          accessKeyId: sesKeyId,
+          secretAccessKey: sesSecret,
+          region: source.SES_REGION?.trim() || "ap-south-1",
+        }
+      : null;
   return {
     port,
     production,
@@ -52,8 +64,10 @@ export function loadEnv(
     betterAuthSecret: secret,
     googleId,
     googleSecret,
-    resendKey: integration("RESEND_API_KEY"),
-    mailFrom: source.MAIL_FROM || "Timbrel <login@timbrel.samz.in>",
+    /** Amazon SES sends the sign-in emails when set; otherwise Resend does. */
+    ses,
+    resendKey: ses ? "" : integration("RESEND_API_KEY"),
+    mailFrom: source.MAIL_FROM || "Timbrel <login@timbrel.de>",
     dodoKey: integration("DODO_API_KEY"),
     dodoWebhookSecret: integration("DODO_WEBHOOK_SECRET"),
     dodoEnvironment: environment as "test_mode" | "live_mode",

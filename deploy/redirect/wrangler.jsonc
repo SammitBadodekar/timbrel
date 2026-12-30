@@ -1,0 +1,12 @@
+{
+  "$schema": "../../apps/web/node_modules/wrangler/config-schema.json",
+  // Sends the old address and www to https://timbrel.de, keeping path and query.
+  // Deploy: apps/web/node_modules/.bin/wrangler deploy -c deploy/redirect/wrangler.jsonc
+  "name": "timbrel-redirect",
+  "main": "worker.js",
+  "compatibility_date": "2026-07-07",
+  "routes": [
+    { "pattern": "timbrel.samz.in", "custom_domain": true },
+    { "pattern": "www.timbrel.de", "custom_domain": true }
+  ]
+}

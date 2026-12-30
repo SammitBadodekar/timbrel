@@ -44,7 +44,7 @@ version changes.
 4. `release-app.yml` builds installers for macOS arm64, Windows x64 and
    Linux x64 into a **draft release** with install notes prefilled.
 5. Smoke-test at least one installer, then **publish the draft** on GitHub.
-   The website's Download button (timbrel.samz.in → /releases) shows only
+   The website's Download button (timbrel.de → /releases) shows only
    published releases.
 
 The CI checks that the tag matches `apps/desktop/package.json` and fails fast

@@ -36,7 +36,7 @@ const settledDirective = {
 
 // https://astro.build/config
 export default defineConfig({
-  site: "https://timbrel.samz.in",
+  site: "https://timbrel.de",
   integrations: [react(), settledDirective, sceneCssGuard],
   devToolbar: { enabled: false },
   vite: {

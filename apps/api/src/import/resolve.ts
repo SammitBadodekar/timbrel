@@ -32,7 +32,7 @@ const TIMEOUT_MS = 10_000;
 const MAX_HTML = 2 * 1024 * 1024;
 // Spotify serves the meta tags to crawlers; a browser UA gets the same SSR page.
 const UA =
-  "Mozilla/5.0 (compatible; TimbrelBot/1.0; +https://studio.timbrel.samz.in)";
+  "Mozilla/5.0 (compatible; TimbrelBot/1.0; +https://studio.timbrel.de)";
 const ALLOWED_REDIRECT_HOSTS = (host: string) =>
   isShortHost(host) ||
   host === "open.spotify.com" ||

@@ -8,7 +8,7 @@
   },
   "routes": [
     {
-      "pattern": "timbrel.samz.in",
+      "pattern": "timbrel.de",
       "custom_domain": true
     }
   ]

@@ -1,24 +1,21 @@
 /**
  * Every fact the legal pages (/terms, /privacy, /cookies, /acceptable-use)
  * can't know from the code lives here, so there is one place to fill in.
- *
- * TODO(founder): replace each "[…]" placeholder below, bump `lastUpdated`,
- * and have a qualified lawyer review all four pages before launch. Until
- * then every page shows a "Draft. Pending legal review." notice.
+ * Bump `lastUpdated` whenever the text of those pages changes.
  */
 export const LEGAL = {
   /** The company or person that operates Timbrel and contracts with users. */
-  entity: "[LEGAL ENTITY]",
+  entity: "Sammit Badodekar",
   /** Registered postal address, shown as the controller's address. */
-  address: "[ADDRESS]",
-  /** e.g. "England and Wales" or "the State of Delaware, USA". Also names the courts. */
-  governingLaw: "[GOVERNING LAW]",
+  address: "Kothrud, Pune, India",
+  /** The country whose laws govern the Terms. The courts are named in terms.astro. */
+  governingLaw: "India",
   /** Address for legal, privacy and copyright notices. */
-  contactEmail: "[CONTACT EMAIL]",
+  contactEmail: "support@timbrel.de",
   /** ISO date the current text took effect. */
-  lastUpdated: "2026-12-02",
-  /** Flip to false once a lawyer has signed off; hides the draft notice. */
-  draft: true,
+  lastUpdated: "2026-12-30",
+  /** True shows a "Draft. Pending legal review." notice and hides the pages from search. */
+  draft: false,
 } as const;
 
 /** True while a value is still an unfilled "[…]" placeholder. */

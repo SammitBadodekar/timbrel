@@ -17,7 +17,7 @@ cd apps/api
 bun --watch src/index.ts
 ```
 
-For the SPA's Vite proxy, use `PUBLIC_URL=http://localhost:5173` and `BETTER_AUTH_URL=http://localhost:5173`; Vite sends `/api` to port 4100. Production uses `https://studio.timbrel.samz.in` for both. Google OAuth's redirect URI is `${BETTER_AUTH_URL}/api/auth/callback/google`. Sessions use Better Auth cookies; new users start on the free tier with one free song. Without `RESEND_API_KEY`, development magic links print to stdout.
+For the SPA's Vite proxy, use `PUBLIC_URL=http://localhost:5173` and `BETTER_AUTH_URL=http://localhost:5173`; Vite sends `/api` to port 4100. Production uses `https://studio.timbrel.de` for both. Google OAuth's redirect URI is `${BETTER_AUTH_URL}/api/auth/callback/google`. Sessions use Better Auth cookies; new users start on the free tier with one free song. Without `RESEND_API_KEY`, development magic links print to stdout.
 
 The following commands require no existing database or external service:
 
