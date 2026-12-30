@@ -157,11 +157,16 @@ const arrow = `<svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fil
         <div class="footer-brand">
           <Logo size={20} />
           <p>Split the song. Play your part.</p>
-          <p class="footer-legal">© 2026 Timbrel · <a href={`mailto:${SUPPORT_EMAIL}`}>Contact</a></p>
+          <p class="footer-legal">© 2026 Timbrel</p>
         </div>
         <nav class="footer-col" aria-labelledby="footer-product">
           <h2 id="footer-product">Product</h2>
-          {nav.map((item) => <a href={item.href}>{item.label}</a>)}
+          {nav.filter((item) => item.href !== "#faq").map((item) => <a href={item.href}>{item.label}</a>)}
+        </nav>
+        <nav class="footer-col" aria-labelledby="footer-help">
+          <h2 id="footer-help">Help</h2>
+          <a href="#faq">FAQ</a>
+          <a href={`mailto:${SUPPORT_EMAIL}`}>Contact</a>
           <a href={APP_URL}>Sign in</a>
         </nav>
         <nav class="footer-col" aria-labelledby="footer-legal">
