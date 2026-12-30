@@ -190,6 +190,11 @@ export default function Library() {
           : {}),
       });
       setFile(selected);
+      // The mixer's code loads while stems are being chosen, so its page opens
+      // at once and the download doesn't compete with the upload.
+      void router
+        .loadRouteChunk(router.routesById["/_authenticated/songs/$songId"])
+        ?.catch(() => {});
     } catch (e) {
       setFailure((e as Error).message);
     } finally {
@@ -233,10 +238,6 @@ export default function Library() {
       return;
     }
     if (!metadata || !file) return;
-    // The mixer's code loads during the upload, so the page opens at once.
-    void router
-      .loadRouteChunk(router.routesById["/_authenticated/songs/$songId"])
-      ?.catch(() => {});
     const created = pendingSongId.current
       ? { song: (await api.song(pendingSongId.current)).song, upload: null }
       : await api.createSong(metadata);

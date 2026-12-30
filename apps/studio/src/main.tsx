@@ -35,10 +35,23 @@ declare module "@tanstack/react-router" {
     router: typeof router;
   }
 }
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </React.StrictMode>,
+/** The build's stylesheet loads without blocking the logo (vite.config.ts). */
+const stylesReady = Promise.all(
+  [...document.querySelectorAll<HTMLLinkElement>("link[data-app-css]")].map(
+    (link) =>
+      link.media !== "print" ||
+      new Promise((resolve) => {
+        link.addEventListener("load", resolve);
+        link.addEventListener("error", resolve);
+      }),
+  ),
+);
+void stylesReady.then(() =>
+  ReactDOM.createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </React.StrictMode>,
+  ),
 );
