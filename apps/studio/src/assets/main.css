@@ -45,7 +45,7 @@
   --radius-xl: 14px;
 }
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --background: #ebf5ff;
   --foreground: #0a0d12;
   --card: #fafdff;
@@ -66,13 +66,16 @@
   box-sizing: border-box;
   border-color: var(--border);
 }
+/* The page behind every screen is dark: it shows through while one screen
+   fades into the next, so anything lighter flashes. */
 html {
+  background: var(--tb-bg);
   font-family: var(--font-sans);
 }
 body {
   margin: 0;
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--tb-bg);
+  color: var(--tb-text);
   font-size: 14px;
   line-height: 1.5;
   letter-spacing: -0.00563rem;

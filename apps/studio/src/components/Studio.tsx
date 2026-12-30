@@ -12,7 +12,7 @@ import {
   TextQuote,
 } from "lucide-react";
 import { STEM_LABELS, type StemKind } from "@core/stems";
-import { songQuery, meQuery, queryClient } from "../lib/queries";
+import { songQuery, songsQuery, meQuery, queryClient } from "../lib/queries";
 import { allowanceError, api } from "../lib/api";
 import type { SongDetail } from "../lib/api-types";
 import { openPaywall } from "../lib/billing";
@@ -473,7 +473,10 @@ export default function Studio({ songId }: { songId: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (isPending) return <MixerSkeleton />;
+  if (isPending) {
+    const known = queryClient.getQueryData(songsQuery.queryKey)?.songs.find((s) => s.id === songId);
+    return <MixerSkeleton song={known} layout={layout} />;
+  }
   if (error)
     return (
       <div className="mx-root mx-state">

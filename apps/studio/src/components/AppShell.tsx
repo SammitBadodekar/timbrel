@@ -1,6 +1,6 @@
 /** Shared Radix primitives own the data-state enter/exit animations. */
 import { useEffect, useState } from "react";
-import { Link, Outlet, useLocation } from "@tanstack/react-router";
+import { Link, Outlet, useMatches } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   ChevronsUpDown,
@@ -195,11 +195,14 @@ function usePlanIntent() {
 }
 
 export function AppShell() {
-  const location = useLocation();
   usePlanIntent();
   useLiveUpdates();
   // The mixer is full-bleed with its own top bar (board 04); no sidebar there.
-  const studio = location.pathname.startsWith("/songs/");
+  // Follows the page on screen, not the address: the address changes first, and
+  // the library would lose its shell while the song page is still loading.
+  const studio = useMatches({
+    select: (matches) => matches.some((m) => m.routeId === "/_authenticated/songs/$songId"),
+  });
   if (studio)
     return (
       <>
