@@ -63,11 +63,14 @@ function Lane({
         s.stemKinds.some((k) => s.project.mixer[k]?.soloed) &&
         !s.project.mixer[kind]?.soloed,
     ),
-    loading = useStudioStore((s) => s.loading);
+    loading = useStudioStore((s) => s.loading),
+    // Still downloading: the wave is dim and fills as this stem arrives.
+    loaded = useStudioStore((s) => (s.progress ? (s.progress.files[kind] ?? 0) : null));
   return (
     <div
       className="mx-lane"
-      style={{ "--hue": hue(kind) } as React.CSSProperties}
+      data-downloading={loaded !== null || undefined}
+      style={{ "--hue": hue(kind), "--loaded": loaded ?? 1 } as React.CSSProperties}
     >
       <StemRow kind={kind} layout={layout} onOpen={onOpen} />
       <div className="mx-lane-wave" {...seekProps(`Seek in ${kind} waveform`)}>

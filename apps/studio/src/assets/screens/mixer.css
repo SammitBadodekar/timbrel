@@ -907,6 +907,50 @@ html.mx-lock body {
   opacity: 0.4;
   cursor: default;
 }
+/* Audio downloading: a ring fills around the button. */
+.mx-play[data-loading] {
+  position: relative;
+  opacity: 1;
+  background: var(--tb-card);
+  color: var(--tb-text-3);
+}
+.mx-play .mx-play-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 3;
+  animation: mx-fade-in 200ms var(--mx-ease);
+}
+.mx-play-ring circle {
+  stroke: var(--tb-off-20);
+}
+.mx-play-ring circle + circle {
+  stroke: var(--tb-text);
+  transition: stroke-dashoffset 200ms linear;
+}
+.mx-time-sub[hidden] {
+  display: none;
+}
+.mx-time-sub.is-loading {
+  color: var(--tb-text-2);
+}
+/* ...and each lane's wave fills from dim to full as its own stem arrives. */
+@property --loaded {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+.mx-lane[data-downloading] {
+  transition: --loaded 200ms linear;
+}
+.mx-lane[data-downloading] .mx-wave {
+  --edge: calc(var(--loaded) * 104%);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--edge) - 4%), rgb(0 0 0 / 0.28) var(--edge));
+  mask-image: linear-gradient(90deg, #000 calc(var(--edge) - 4%), rgb(0 0 0 / 0.28) var(--edge));
+}
 .mx-time {
   display: grid;
   gap: 4px;

@@ -143,7 +143,10 @@ function Transport({
   const [practiceOpen, setPracticeOpen] = useState(false);
   const playing = useStudioStore((s) => s.playing),
     counting = useStudioStore((s) => s.countingIn),
-    loading = useStudioStore((s) => s.loading);
+    loading = useStudioStore((s) => s.loading),
+    progress = useStudioStore((s) => s.progress);
+  const percent = Math.floor((progress?.total ?? 0) * 100),
+    loadingWhat = progress && "original" in progress.files ? "song" : "stems";
   const duration = useStudioStore((s) => s.duration),
     tempo = useStudioStore((s) => s.project.tempoKey),
     offset = useStudioStore((s) => s.project.beatGridOffsetSec);
@@ -318,8 +321,22 @@ function Transport({
             className="mx-play"
             aria-label={playing ? "Pause" : counting ? "Cancel count-in" : "Play"}
             disabled={loading}
+            data-loading={!!progress || undefined}
             onClick={() => void togglePlayback()}
           >
+            {progress && (
+              <svg className="mx-play-ring" viewBox="0 0 60 60" aria-hidden="true">
+                <circle cx="30" cy="30" r="28.5" />
+                <circle
+                  cx="30"
+                  cy="30"
+                  r="28.5"
+                  pathLength={1}
+                  strokeDasharray="1 1"
+                  strokeDashoffset={1 - progress.total}
+                />
+              </svg>
+            )}
             <MorphIcon shape={playing || counting ? "pause" : "play"} />
           </button>
         </Hint>
@@ -330,7 +347,19 @@ function Transport({
             </span>
             <span className="mx-time-total"> / {formatTime(duration)}</span>
           </span>
-          <span ref={where} className="mx-time-sub">
+          {progress && (
+            <span
+              className="mx-time-sub is-loading"
+              role="progressbar"
+              aria-label={`Loading ${loadingWhat}`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+            >
+              {percent < 100 ? `Loading ${loadingWhat} · ${percent}%` : `Preparing ${loadingWhat}…`}
+            </span>
+          )}
+          <span ref={where} className="mx-time-sub" hidden={!!progress}>
             Song time
           </span>
         </div>

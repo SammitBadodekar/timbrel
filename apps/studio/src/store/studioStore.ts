@@ -12,6 +12,7 @@ import type {
   StemMix,
 } from "../lib/api-types";
 import { api } from "../lib/api";
+import { readWithProgress, trackProgress, type LoadProgress } from "../lib/loadProgress";
 import { fetchCached, keepSong } from "../lib/stemCache";
 import { StudioEngine } from "../audio/StudioEngine";
 let loadSeq = 0;
@@ -27,7 +28,11 @@ const defaults = (): ProjectState => ({
 const defaultMix: StemMix = { gain: 1, muted: false, soloed: false, pan: 0 };
 type StemFiles = NonNullable<SongDetail["files"]>;
 /** Loads every stem (Opus stream where supported, FLAC otherwise), from this browser's copy if it has one. */
-async function fetchStems(files: StemFiles, signal: AbortSignal) {
+async function fetchStems(
+  files: StemFiles,
+  signal: AbortSignal,
+  onProgress: (kind: string, fraction: number) => void = () => {},
+) {
   const preferStream = !!document
     .createElement("audio")
     .canPlayType('audio/webm; codecs="opus"');
@@ -45,7 +50,7 @@ async function fetchStems(files: StemFiles, signal: AbortSignal) {
         throw new Error(
           `Could not load ${name}. Reopen the song to refresh its download links.`,
         );
-      bytes[name as StemKind] = await res.arrayBuffer();
+      bytes[name as StemKind] = await readWithProgress(res, (f) => onProgress(name, f));
     }),
   );
   return bytes;
@@ -81,6 +86,8 @@ interface State {
   songId: string | null;
   detail: SongDetail | null;
   loading: boolean;
+  /** How far the audio download is; null when quick (cached) or not loading. */
+  progress: LoadProgress | null;
   error: string | null;
   saveError: string | null;
   saving: boolean;
@@ -133,6 +140,7 @@ export const useStudioStore = create<State>((set, get) => ({
   songId: null,
   detail: null,
   loading: true,
+  progress: null,
   error: null,
   saveError: null,
   saving: false,
@@ -158,6 +166,12 @@ export const useStudioStore = create<State>((set, get) => ({
       controller = new AbortController();
     loadController = controller;
     const stale = () => seq !== loadSeq;
+    const progress = trackProgress(
+      detail.files ? Object.keys(detail.files.stems) : ["original"],
+      (p) => {
+        if (!stale()) set({ progress: p });
+      },
+    );
     set({
       engine,
       songId: detail.song.id,
@@ -191,7 +205,7 @@ export const useStudioStore = create<State>((set, get) => ({
           throw new Error(
             "Could not load your song. Reopen it to refresh its link.",
           );
-        const original = await res.arrayBuffer();
+        const original = await readWithProgress(res, (f) => progress.set("original", f));
         if (stale()) return engine.dispose();
         await engine.loadOriginal(original);
         if (stale()) return engine.dispose();
@@ -217,7 +231,7 @@ export const useStudioStore = create<State>((set, get) => ({
           if (peaks && !stale()) set({ peaks });
         },
       );
-      const bytes = await fetchStems(detail.files, controller.signal);
+      const bytes = await fetchStems(detail.files, controller.signal, progress.set);
       if (stale()) {
         controller.abort();
         return engine.dispose();
@@ -253,6 +267,9 @@ export const useStudioStore = create<State>((set, get) => ({
         engine.dispose();
         set({ error: (e as Error).message, loading: false, engine: null });
       }
+    } finally {
+      progress.stop();
+      if (!stale()) set({ progress: null });
     }
   },
   async upgrade(detail) {
@@ -323,6 +340,7 @@ export const useStudioStore = create<State>((set, get) => ({
       detail: null,
       project: defaults(),
       loading: true,
+      progress: null,
       duration: 0,
       peaks: {},
       stemKinds: [],
