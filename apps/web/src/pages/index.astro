@@ -12,13 +12,12 @@ import Pricing from "../components/Pricing.astro";
 import Faq from "../components/Faq.astro";
 import SplitDemo from "../demos/SplitDemo";
 import PracticeDemo from "../demos/PracticeDemo";
-import LinkDemo from "../demos/LinkDemo";
 import { APP_URL, SITE_URL, SUPPORT_EMAIL } from "../lib/site";
 import ClosingLanes from "../components/ClosingLanes.astro";
 
 const TITLE = "Timbrel: split any song into stems and practise along";
 const DESCRIPTION =
-  "Turn a song into up to 12 separate tracks. Solo your part, slow it down, and play along. Upload audio or paste a Spotify link, and try one song free.";
+  "Turn a song into up to 12 separate tracks. Solo your part, slow it down, and play along. Upload audio and try one song free.";
 
 const nav = [
   { href: "#split", label: "How it works" },
@@ -88,7 +87,7 @@ const arrow = `<svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fil
             <span class="line">Play your <span class="serif">part.</span></span>
           </h1>
           <p class="hero-sub">
-            Upload a song or paste a Spotify link. Split it into up to 12 tracks, then slow down and play along.
+            Upload a song. Split it into up to 12 tracks, then slow down and play along.
           </p>
           <div class="hero-actions">
             <div class="hero-primary">
@@ -111,7 +110,7 @@ const arrow = `<svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fil
           <p class="eyebrow">01 · Split</p>
           <h2 id="split-title">Choose what you want to hear.</h2>
           <p class="feature-lede">
-            Upload audio or paste a Spotify link, then tick the instruments you need, up to 12 per
+            Upload audio, then tick the instruments you need, up to 12 per
             song. <span class="nowrap">1–6</span> stems count as one song from your month.{" "}<span class="nowrap">7–12</span> count as two.
           </p>
         </div>
@@ -137,21 +136,6 @@ const arrow = `<svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fil
         </div>
         <div class="feature-demo" id="demo-practice" data-enter style="--d:1">
           <PracticeDemo client:settled label="Demo: in the mixer the bass is soloed, the chorus is looped, and the speed drops to 80% while the tempo reads 74 bpm." />
-        </div>
-      </section>
-
-      <!-- ── Demo 3: Spotify link ────────────────────────────────────── -->
-      <section id="import" class="feature wrap" aria-labelledby="import-title">
-        <div class="feature-copy" data-enter>
-          <p class="eyebrow">03 · Import</p>
-          <h2 id="import-title">No file? Paste a Spotify link.</h2>
-          <p class="feature-lede">
-            Paste a link to one song. Timbrel finds a matching recording and adds it to your
-            library, ready to split. If Timbrel can't find a match, upload the audio file.
-          </p>
-        </div>
-        <div class="feature-demo" id="demo-link" data-enter style="--d:1">
-          <LinkDemo client:settled label="Demo: a Spotify link is pasted, the song Slow Season by Harbor Lights is matched and added to the library, and Choose stems opens the stem picker." />
         </div>
       </section>
 
