@@ -40,7 +40,9 @@ services:
       - /opt/timbrel/secrets/ytdlp-cookies.txt:/run/secrets/ytdlp-cookies.txt:ro
     tmpfs:
       # Import scratch space (audio is capped at 100 MB, 2 imports at a time).
-      - /tmp:size=512m,mode=1777
+      # exec: Docker mounts tmpfs noexec by default, and the standalone yt-dlp
+      # binary unpacks its shared libraries into /tmp and loads them from there.
+      - /tmp:size=512m,mode=1777,exec
     ports:
       - "127.0.0.1:4100:4100"
     depends_on:
