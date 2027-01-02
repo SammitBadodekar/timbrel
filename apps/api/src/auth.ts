@@ -1,6 +1,8 @@
 import { betterAuth } from "better-auth";
+import { getOAuthState } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP, magicLink } from "better-auth/plugins";
+import { parseSource } from "@timbrel/core/source";
 import type { Database } from "./db";
 import * as schema from "./db/schema";
 import type { Env } from "./env";
@@ -45,6 +47,23 @@ function signupMethod(path: string | undefined) {
   return path;
 }
 
+/**
+ * Referral tag of a new account. The studio puts `?ref=` on the return address
+ * of Google and emailed-link sign-ins, and in a header when a code signs in.
+ */
+async function signupSource(
+  ctx: { path?: string; query?: unknown; headers?: Headers } | null | undefined,
+) {
+  const fromHeader = parseSource(ctx?.headers?.get("x-timbrel-ref"));
+  if (fromHeader) return fromHeader;
+  const returnTo = ctx?.path?.startsWith("/callback")
+    ? (await getOAuthState())?.callbackURL
+    : (ctx?.query as { callbackURL?: unknown } | undefined)?.callbackURL;
+  if (typeof returnTo !== "string") return null;
+  const url = new URL(returnTo, "http://localhost");
+  return parseSource(url.searchParams.get("ref"));
+}
+
 export function createAuth(db: Database, env: Env, events?: Events) {
   /*
    * One email, two ways in: POST /sign-in/magic-link mints the link (magicLink
@@ -70,6 +89,7 @@ export function createAuth(db: Database, env: Env, events?: Events) {
                 userId: user.id,
                 email: user.email,
                 method: signupMethod(ctx?.path),
+                source: await signupSource(ctx).catch(() => null),
               });
             } catch {
               // An alert must never fail the sign-up.

@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./sidecar": "./src/sidecar.ts",
-    "./library": "./src/library.ts"
+    "./library": "./src/library.ts",
+    "./source": "./src/source.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

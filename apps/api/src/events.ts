@@ -27,6 +27,8 @@ export interface SignupInfo {
   email: string;
   /** How the account was created: "Google", "Email code", "Magic link". */
   method: string;
+  /** Referral tag from the link that brought them ("producthunt"), if any. */
+  source: string | null;
 }
 export interface Events {
   checkoutCreated(info: CheckoutInfo): void;
@@ -130,9 +132,17 @@ export function createEvents(config: {
         [
           ["Email", info.email],
           ["Via", info.method],
+          ["From", info.source ?? "Direct or unknown"],
         ],
         false,
       );
+      // The person property lets any later event (split, checkout, paid) be
+      // broken down by where the account came from.
+      capture(info.userId, "signed_up", {
+        method: info.method,
+        ref: info.source,
+        $set_once: { signup_source: info.source ?? "direct" },
+      });
     },
     checkoutCreated(info) {
       slack(":shopping_trolley: Timbrel checkout started", [

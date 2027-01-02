@@ -52,13 +52,33 @@ describe("business events", () => {
     createEvents({
       slackWebhookUrl: "https://hooks.slack.test/x",
       environment: "test_mode",
-    }).userSignedUp({ userId: "u1", email: "fan@example.test", method: "Google" });
+    }).userSignedUp({ userId: "u1", email: "fan@example.test", method: "Google", source: "producthunt" });
     await settle();
     expect(calls).toHaveLength(1);
     expect(calls[0]!.body.text).toBe(":wave: New Timbrel signup");
     const fields = JSON.stringify(calls[0]!.body.blocks);
     expect(fields).toContain("fan@example.test");
     expect(fields).toContain("Google");
+    expect(fields).toContain("producthunt");
+  });
+  test("a signup records its source on the PostHog person", async () => {
+    const calls = captureFetch();
+    createEvents({ posthogKey: "phc_test" }).userSignedUp({
+      userId: "u1",
+      email: "fan@example.test",
+      method: "Google",
+      source: "producthunt",
+    });
+    await settle();
+    expect(calls[0]!.body).toMatchObject({
+      event: "signed_up",
+      distinct_id: "u1",
+      properties: {
+        ref: "producthunt",
+        $set_once: { signup_source: "producthunt" },
+      },
+    });
+    expect(JSON.stringify(calls[0]!.body)).not.toContain("fan@example.test");
   });
   test("test-mode checkouts are labelled; unset sinks send nothing", async () => {
     const calls = captureFetch();

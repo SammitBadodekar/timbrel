@@ -81,13 +81,14 @@ const check = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" strok
 </section>
 
 <script>
+  import { withRef } from "../lib/ref";
   import { APP_URL } from "../lib/site";
   // The call to action carries the chosen period to the app, which can read it later.
   const cta = document.querySelector<HTMLAnchorElement>("[data-plan-cta]");
   const sync = () => {
     const plan = document.querySelector<HTMLInputElement>('input[name="period"]:checked')?.value ?? "yearly";
     if (!cta) return;
-    cta.href = `${APP_URL}/?plan=${plan}`;
+    cta.href = withRef(`${APP_URL}/?plan=${plan}`);
     cta.setAttribute("aria-label", plan === "yearly" ? "Start yearly · $24.99" : "Start monthly · $4.99");
   };
   document.querySelectorAll('input[name="period"]').forEach((r) => r.addEventListener("change", sync));

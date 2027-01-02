@@ -15,6 +15,7 @@
 import type { PostHog } from "posthog-js";
 import * as Sentry from "@sentry/react";
 import type { AnyRouter } from "@tanstack/react-router";
+import { source } from "./source";
 
 /** Every event the studio sends, so the PostHog schema stays greppable. */
 export type AnalyticsEvent =
@@ -148,6 +149,8 @@ export function initMonitoring(router: AnyRouter) {
             if (import.meta.env.DEV) ph.debug(false);
           },
         });
+        // On every event this page load sends; cookieless, so memory only.
+        if (source) posthog.register({ ref: source });
         ph = posthog;
         for (const call of queue.splice(0)) call(posthog);
       })

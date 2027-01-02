@@ -6,6 +6,8 @@ import { mockLogin, mockLogout } from "./mock";
 // Captures `?plan=yearly|monthly` from the landing page before routing.
 import "./billing";
 import { clearStemCache } from "./stemCache";
+// Captures `?ref=producthunt` from the landing page before routing.
+import { source, withSource } from "./source";
 import { meQuery, queryClient } from "./queries";
 import { identify, resetIdentity, track } from "./analytics";
 export const authClient = createAuthClient({
@@ -60,7 +62,7 @@ export async function signInGoogle() {
   track("sign_in_started", { method: "google" });
   const { error } = await authClient.signIn.social({
     provider: "google",
-    callbackURL: "/",
+    callbackURL: withSource("/"),
   });
   if (error) throw new Error(error.message || "Could not sign in.");
 }
@@ -69,7 +71,7 @@ export async function sendMagicLink(email: string) {
   track("sign_in_started", { method: "email" });
   const { error } = await authClient.signIn.magicLink({
     email,
-    callbackURL: "/",
+    callbackURL: withSource("/"),
     errorCallbackURL: "/login",
   });
   if (error) throw new Error(error.message || "Could not send a sign-in link.");
@@ -111,7 +113,10 @@ async function checkSignInCode(email: string, otp: string) {
   }
   let result: Awaited<ReturnType<typeof authClient.signIn.emailOtp>>;
   try {
-    result = await authClient.signIn.emailOtp({ email, otp });
+    result = await authClient.signIn.emailOtp(
+      { email, otp },
+      source ? { headers: { "x-timbrel-ref": source } } : undefined,
+    );
   } catch {
     throw new SignInCodeError("network");
   }
