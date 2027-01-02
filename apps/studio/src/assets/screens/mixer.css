@@ -1013,6 +1013,29 @@ html.mx-lock body {
   min-width: 120px;
   flex-shrink: 0;
 }
+/* One width for every chord name: it changes as the song plays, and a block that
+   grew with it slid the Speed and Pitch buttons under the pointer. */
+[data-layout="desktop"] .mx-now {
+  width: 172px;
+}
+/* Where the row is tight, the loop's name gives way, then the level meter. */
+[data-layout="desktop"] .mx-loop-toggle {
+  flex: 0 1 auto;
+  min-width: 100px;
+}
+[data-layout="desktop"] .mx-loop-toggle svg {
+  flex: none;
+}
+[data-layout="desktop"] .mx-loop-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 1480px) {
+  [data-layout="desktop"] .mx-transport .mx-meter {
+    display: none;
+  }
+}
 .mx-now-chord {
   /* Never shrink below the chord's width, or long names (G♭sus4) run into "→ next". */
   flex: none;

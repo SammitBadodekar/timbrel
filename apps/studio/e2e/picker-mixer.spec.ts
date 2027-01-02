@@ -171,6 +171,30 @@ test("mixer: cover title, chord summaries, loop grips + hint, back-to-loop toolt
   await expect(page.locator(".mx-tick-label[data-near='true']")).toHaveText("21");
 });
 
+test("mixer: a longer chord name never moves the speed and pitch buttons", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.goto("/songs/demo");
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeEnabled({ timeout: 30_000 });
+  for (const width of [1280, 1440, 1680]) {
+    await page.setViewportSize({ width, height: 800 });
+    const moved = await page.evaluate(() => {
+      const chord = document.querySelector(".mx-now-chord")!;
+      const row = document.querySelector(".mx-transport")!;
+      const slower = document.querySelector('[aria-label="Slower"]')!;
+      const text = chord.textContent;
+      const seen = ["—", "C", "D♯sus4", "G♭maj7"].map((name) => {
+        chord.textContent = name;
+        return slower.getBoundingClientRect().x;
+      });
+      const overflow = row.scrollWidth - row.clientWidth;
+      chord.textContent = text;
+      return { shift: Math.max(...seen) - Math.min(...seen), overflow };
+    });
+    expect(moved).toEqual({ shift: 0, overflow: 0 });
+  }
+});
+
 test("sign-in: merged free-song line, demo header controls, check-email and wrong-code states", async ({
   page,
 }) => {
