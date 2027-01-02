@@ -20,6 +20,8 @@ const STAGES: Record<JobUi['stage'], Stage> = {
   queued: { step: 1, weight: 0.1, label: 'Preparing' },
   matching: { step: 1, weight: 0.1, label: 'Finding audio' },
   downloading: { step: 1, weight: 0.1, label: 'Downloading' },
+  uploading: { step: 1, weight: 0.1, label: 'Uploading to Modal' },
+  'downloading-stems': { step: 5, weight: 0.15, label: 'Downloading stems' },
   'loading-model': { step: 2, weight: 0.08, label: 'Loading model' },
   separating: { step: 3, weight: 0.57, label: 'Separating stems' },
   encoding: { step: 4, weight: 0.1, label: 'Encoding audio' },

@@ -9,6 +9,7 @@ import TransportDock from './TransportDock'
 import StudioSkeleton from './StudioSkeleton'
 import { OutputButton } from './AudioOutput'
 import { ConcertLightsButton } from './ConcertLights'
+import { SeparationButton } from './SeparationPanel'
 
 interface StudioProps {
   songId: string
@@ -19,9 +20,9 @@ interface StudioProps {
   onNext?: () => void
 }
 
-/** Gutter (channel-strip) width in px — must match `StemRow`'s `w-40` so the
+/** Gutter (channel-strip) width in px — must match `StemRow`'s `w-52` so the
  *  playhead overlay lines up with the start of the waveform lanes. */
-const GUTTER = 160
+const GUTTER = 208
 /** Height of the interactive loop ruler above the lanes (px). */
 const RULER_H = 22
 /** Pixel radius around a loop edge that grabs the resize handle. */
@@ -290,7 +291,7 @@ function Studio({
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-3 px-5 py-4">
+      <header className="flex flex-wrap items-center gap-3 px-5 py-4">
         <button
           onClick={onBack}
           className="rounded-full border border-border bg-surface px-3.5 py-2 text-sm font-medium text-muted hover:border-accent hover:text-text"
@@ -333,6 +334,7 @@ function Studio({
             Lyrics
           </button>
           <OutputButton />
+          <SeparationButton songId={songId} />
           <ConcertLightsButton />
           <button
             onClick={() => useStudioStore.getState().openExport()}

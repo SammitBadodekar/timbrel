@@ -621,9 +621,9 @@ function TrackList({
       </div>
 
       <div className="mb-3 rounded-xl border border-border bg-surface px-4 py-2.5 text-xs text-muted">
-        Import finds each track on YouTube, downloads the audio, and separates it into stems
-        locally. “Import all” queues every track one-by-one and collects them into a local playlist
-        named “{title}”.
+        Import finds each track on YouTube, downloads the audio, and uses your saved Instruments
+        selection to separate it. “Import all” queues each track and collects them into a local
+        playlist named “{title}”.
       </div>
 
       {tracks === null ? (

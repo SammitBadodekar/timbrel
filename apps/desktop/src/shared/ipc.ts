@@ -25,6 +25,11 @@ import type {
 export const IpcChannel = {
   PickAudio: 'dialog:pickAudio',
   StartSeparation: 'separation:start',
+  GetSeparationSettings: 'separation:settings',
+  SaveSeparationSettings: 'separation:saveSettings',
+  CheckSeparationConnection: 'separation:checkConnection',
+  ReprocessSong: 'separation:reprocess',
+  RestoreLocalSeparation: 'separation:restoreLocal',
   SeparationEvent: 'separation:event',
   ListSongs: 'library:list',
   DeleteSong: 'library:delete',
@@ -114,12 +119,33 @@ export interface StartSeparationInput {
   filePath: string
 }
 
+export interface SeparationSettings {
+  provider: 'local' | 'modal'
+  endpoint: string
+  connected: boolean
+  stems: StemKind[]
+}
+
+export interface SaveSeparationSettingsInput {
+  provider: 'local' | 'modal'
+  endpoint: string
+  stems: StemKind[]
+  /** Sent once to main; encrypted with OS storage and never read back. */
+  proxyKey?: string
+  proxySecret?: string
+}
+
 /**
  * The stages a job can report. A Spotify import adds two acquisition stages
  * *before* the sidecar's separation stages (`SeparationStage`); a local upload
  * only ever reports the latter.
  */
-export type ImportStage = SeparationStage | 'matching' | 'downloading'
+export type ImportStage =
+  | SeparationStage
+  | 'matching'
+  | 'downloading'
+  | 'uploading'
+  | 'downloading-stems'
 
 export type StartSeparationResult =
   | { ok: true; songId: string; alreadyExists: boolean }
@@ -168,6 +194,8 @@ export type SeparationEvent =
 export interface LoadedProject {
   project: ProjectFile
   stems: StemKind[]
+  stemsDirectory: string
+  hasLocalSeparation: boolean
 }
 
 /** Ask the main process for a destination via a native dialog. `file` picks a
@@ -212,6 +240,11 @@ export interface ProjectPatch {
 
 /** The surface exposed on `window.timbrel` by the preload bridge. */
 export interface TimbrelApi {
+  getSeparationSettings(): Promise<SeparationSettings>
+  saveSeparationSettings(input: SaveSeparationSettingsInput): Promise<SeparationSettings>
+  checkSeparationConnection(): Promise<{ ok: boolean; message: string }>
+  reprocessSong(songId: string): Promise<StartSeparationResult>
+  restoreLocalSeparation(songId: string): Promise<void>
   pickAudioFile(): Promise<string | null>
   /** Absolute filesystem path for a dropped `File` (Electron `webUtils`);
    *  `File.path` was removed in Electron 32+. Empty string if unavailable. */

@@ -3,6 +3,11 @@ import { electronAPI } from '@electron-toolkit/preload'
 import { IpcChannel, type SeparationEvent, type SetupState, type TimbrelApi } from '../shared/ipc'
 
 const timbrel: TimbrelApi = {
+  getSeparationSettings: () => ipcRenderer.invoke(IpcChannel.GetSeparationSettings),
+  saveSeparationSettings: (input) => ipcRenderer.invoke(IpcChannel.SaveSeparationSettings, input),
+  checkSeparationConnection: () => ipcRenderer.invoke(IpcChannel.CheckSeparationConnection),
+  reprocessSong: (songId) => ipcRenderer.invoke(IpcChannel.ReprocessSong, songId),
+  restoreLocalSeparation: (songId) => ipcRenderer.invoke(IpcChannel.RestoreLocalSeparation, songId),
   pickAudioFile: () => ipcRenderer.invoke(IpcChannel.PickAudio),
   pathForFile: (file) => webUtils.getPathForFile(file),
   startSeparation: (input) => ipcRenderer.invoke(IpcChannel.StartSeparation, input),

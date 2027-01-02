@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { allTags, STEM_COLORS, STEM_KINDS, STEM_LABELS, type StemKind } from '@timbrel/core'
+import { allTags, STEM_COLORS, STEM_LABELS, type StemKind } from '@timbrel/core'
 import { useStudioStore } from '../store/studioStore'
 import { useRoutingStore } from '../store/routingStore'
 import OutputPicker from './OutputPicker'
@@ -14,7 +14,7 @@ import OutputPicker from './OutputPicker'
  */
 function StemRow({ kind }: { kind: StemKind }): React.JSX.Element {
   const controls = useStudioStore((s) => s.controls[kind])
-  const anySolo = useStudioStore((s) => STEM_KINDS.some((k) => s.controls[k].soloed))
+  const anySolo = useStudioStore((s) => s.stemKinds.some((k) => s.controls[k].soloed))
   const dimmed = anySolo && !controls.soloed
   const color = STEM_COLORS[kind]
 
@@ -26,12 +26,14 @@ function StemRow({ kind }: { kind: StemKind }): React.JSX.Element {
 
   return (
     <div
-      className="flex w-40 shrink-0 flex-col justify-center gap-2 px-3 py-2 transition-opacity"
+      className="flex w-52 shrink-0 flex-col justify-center gap-2 px-3 py-2 transition-opacity"
       style={{ opacity: dimmed ? 0.5 : 1 }}
     >
       <div className="flex items-center gap-2">
         <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: color }} />
-        <span className="flex-1 truncate text-sm font-semibold">{STEM_LABELS[kind]}</span>
+        <span className="flex-1 truncate text-sm font-semibold" title={STEM_LABELS[kind]}>
+          {STEM_LABELS[kind]}
+        </span>
         <button
           onClick={() => useStudioStore.getState().toggleMute(kind)}
           className="grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[11px] font-bold transition-colors"

@@ -3,6 +3,7 @@ import type { PlaylistSummary, YtCandidate } from '@timbrel/core'
 import type { SongSummary } from '@shared/ipc'
 import type { JobUi } from '../types'
 import { OutputButton } from './AudioOutput'
+import { SeparationButton } from './SeparationPanel'
 import { ConcertLightsButton } from './ConcertLights'
 import PlaylistCard, { NewPlaylistCard } from './PlaylistCard'
 import TrackRow from './TrackRow'
@@ -332,6 +333,7 @@ function Home({
           </div>
           <div className="flex items-center gap-2">
             <ConcertLightsButton />
+            <SeparationButton />
             <OutputButton />
           </div>
         </div>
@@ -522,8 +524,8 @@ function Home({
                 <div className="flex flex-col items-center gap-2 rounded-3xl border border-border bg-surface py-16 text-center">
                   <p className="text-base font-semibold">No tracks yet</p>
                   <p className="max-w-sm text-sm text-muted">
-                    Search a song above or drop an audio file to split it into vocals, drums, bass,
-                    guitar, piano and other — all on-device.
+                    Search a song above or drop an audio file. Use Instruments to choose local
+                    separation or your private Modal GPU and instrument selection.
                   </p>
                 </div>
               ) : filteredSongs.length === 0 ? (

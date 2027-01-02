@@ -1,7 +1,7 @@
 import type { SongSummary } from '@shared/ipc'
 import type { JobUi } from '../types'
 import { formatTime } from '../lib/format'
-import { jobProgress, IMPORT_ETA_LABEL } from '../lib/jobProgress'
+import { jobProgress } from '../lib/jobProgress'
 import SongArt from './SongArt'
 
 /** BPM + key as pastel chips — the "collectible" metadata treatment. */
@@ -41,7 +41,6 @@ function ImportLoader({ job }: { job: JobUi }): React.JSX.Element {
             · {step}/{stepCount}
           </span>
         </span>
-        <span className="shrink-0 whitespace-nowrap font-medium text-fog">{IMPORT_ETA_LABEL}</span>
       </div>
       <div className="progress-shimmer h-1 overflow-hidden rounded-full bg-black/[0.07]">
         <div

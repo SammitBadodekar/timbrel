@@ -9,10 +9,18 @@ interface UiStore {
   outputOpen: boolean
   openOutput: () => void
   closeOutput: () => void
+  separationOpen: boolean
+  separationSongId: string | null
+  openSeparation: (songId?: string) => void
+  closeSeparation: () => void
 }
 
 export const useUiStore = create<UiStore>()((set) => ({
   outputOpen: false,
   openOutput: () => set({ outputOpen: true }),
-  closeOutput: () => set({ outputOpen: false })
+  closeOutput: () => set({ outputOpen: false }),
+  separationOpen: false,
+  separationSongId: null,
+  openSeparation: (songId) => set({ separationOpen: true, separationSongId: songId ?? null }),
+  closeSeparation: () => set({ separationOpen: false })
 }))

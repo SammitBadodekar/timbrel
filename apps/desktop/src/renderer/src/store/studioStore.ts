@@ -16,7 +16,6 @@ import { create } from 'zustand'
 import {
   PEAK_BUCKETS,
   STEM_KINDS,
-  STEMS_DIR,
   stemFilename,
   type LoopRegion,
   type Lyrics,
@@ -74,6 +73,7 @@ interface StudioData {
 
   project: ProjectFile | null
   stemKinds: StemKind[]
+  hasLocalSeparation: boolean
   peaks: Partial<Record<StemKind, number[]>>
   controls: Controls
 
@@ -143,6 +143,7 @@ function initialData(): StudioData {
     error: null,
     project: null,
     stemKinds: [],
+    hasLocalSeparation: false,
     peaks: {},
     controls: defaultControls(),
     playing: false,
@@ -167,6 +168,9 @@ export const useStudioStore = create<StudioStore>()((set, get) => ({
 
   // --- Lifecycle -----------------------------------------------------------
   load: async (songId) => {
+    const previous = get()
+    if (previous.songId) flushSave(previous.songId)
+    previous.engine?.dispose()
     const myLoad = ++loadSeq
     const engine = new StudioEngine()
     // Clear any previous song and expose the fresh engine (the RAF `tick`
@@ -187,7 +191,9 @@ export const useStudioStore = create<StudioStore>()((set, get) => ({
       const buffers: Partial<Record<StemKind, ArrayBuffer>> = {}
       await Promise.all(
         loaded.stems.map(async (kind) => {
-          const res = await fetch(`timbrel-media://${songId}/${STEMS_DIR}/${stemFilename(kind)}`)
+          const res = await fetch(
+            `timbrel-media://${songId}/${loaded.stemsDirectory}/${stemFilename(kind)}`
+          )
           if (res.ok) buffers[kind] = await res.arrayBuffer()
         })
       )
@@ -212,6 +218,7 @@ export const useStudioStore = create<StudioStore>()((set, get) => ({
       set({
         project: loaded.project,
         stemKinds: kinds,
+        hasLocalSeparation: loaded.hasLocalSeparation,
         controls,
         beatGridOffsetSec: loaded.project.beatGridOffsetSec,
         tempoKey: loaded.project.tempoKey,

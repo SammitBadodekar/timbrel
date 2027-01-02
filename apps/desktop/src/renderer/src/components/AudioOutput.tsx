@@ -14,6 +14,7 @@ import {
   allTags,
   deviceTag,
   ROUTABLE_CHANNELS,
+  LOCAL_STEM_KINDS,
   routingSpansMultipleDevices,
   STEM_COLORS,
   STEM_LABELS,
@@ -22,6 +23,7 @@ import {
 import { useRoutingStore } from '../store/routingStore'
 import { useUiStore } from '../store/uiStore'
 import OutputPicker from './OutputPicker'
+import { useStudioStore } from '../store/studioStore'
 
 /** Short label for the header pill — the current default target, summarised. */
 function useDefaultTargetLabel(): string {
@@ -109,7 +111,12 @@ function Panel({ onClose }: { onClose: () => void }): React.JSX.Element {
   const devices = useRoutingStore((s) => s.devices)
   const resolved = useRoutingStore((s) => s.resolved)
   const tags = useMemo(() => allTags(rig.devices), [rig.devices])
-  const split = routingSpansMultipleDevices(resolved)
+  const loadedStems = useStudioStore((s) => s.stemKinds)
+  const activeStems = loadedStems.length ? loadedStems : LOCAL_STEM_KINDS
+  const channels = ROUTABLE_CHANNELS.filter(
+    (ch) => ch === 'click' || activeStems.includes(ch) || Boolean(rig.overrides[ch])
+  )
+  const split = routingSpansMultipleDevices(resolved, activeStems)
 
   const realDevices = devices.filter(
     (d) => d.deviceId !== 'default' && d.deviceId !== 'communications'
@@ -187,7 +194,7 @@ function Panel({ onClose }: { onClose: () => void }): React.JSX.Element {
           <section>
             <div className="mb-1 text-[11px] uppercase tracking-wide text-muted">Routing</div>
             <div className="space-y-1">
-              {ROUTABLE_CHANNELS.map((ch) => (
+              {channels.map((ch) => (
                 <div key={ch} className="flex items-center gap-3">
                   <span
                     className="h-3 w-3 shrink-0 rounded-full"

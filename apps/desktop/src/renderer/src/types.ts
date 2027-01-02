@@ -12,6 +12,8 @@ export const STAGE_LABELS: Record<ImportStage | 'queued', string> = {
   queued: 'Queued',
   matching: 'Finding audio',
   downloading: 'Downloading',
+  uploading: 'Uploading to Modal',
+  'downloading-stems': 'Downloading stems',
   'loading-model': 'Loading model',
   separating: 'Separating stems',
   encoding: 'Encoding FLAC',

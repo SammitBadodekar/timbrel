@@ -3,13 +3,16 @@
 import { ipcMain, dialog, BrowserWindow } from 'electron'
 import { basename, extname, join } from 'node:path'
 import { existsSync } from 'node:fs'
-import { mkdir, copyFile, writeFile, readFile, rm } from 'node:fs/promises'
+import { mkdir, copyFile, writeFile, readFile, readdir, rename, rm } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import {
   createProjectFile,
   emptyFeatures,
   parseTrackFromYouTube,
   STEM_KINDS,
+  LOCAL_STEM_KINDS,
+  defaultMixerState,
+  isStemKind,
   type Lyrics,
   type PeaksFile,
   type ProjectFile,
@@ -38,11 +41,62 @@ import { matchYtTrack } from './spotify/download'
 import { searchYouTube, downloadYtAudio } from './youtube/ytdlp'
 import { fetchLyrics } from './lyrics/lrclib'
 import { registerWizIpc } from './wiz'
+import { readSeparationSettings, saveSeparationSettings } from './separation/settings'
+import { checkConnection, runModalSeparation } from './separation/client'
 
 export function registerIpc(sidecar: SidecarManager): void {
   registerExportIpc()
   registerSpotifyIpc()
   registerWizIpc()
+  ipcMain.handle(IpcChannel.GetSeparationSettings, () => readSeparationSettings())
+  ipcMain.handle(IpcChannel.SaveSeparationSettings, (_event, input) =>
+    saveSeparationSettings(input)
+  )
+  ipcMain.handle(IpcChannel.CheckSeparationConnection, () => checkConnection())
+  ipcMain.handle(
+    IpcChannel.ReprocessSong,
+    async (_event, songId: string): Promise<StartSeparationResult> => {
+      try {
+        const song = songs.get(songId)
+        if (!song) throw new Error('Song not found.')
+        if (separationJobs.has(songId)) throw new Error('This song is already being separated.')
+        const config = await readSeparationSettings()
+        if (config.provider !== 'modal')
+          throw new Error('Choose Modal to extract more instruments.')
+        const original = (await readdir(songDir(songId))).find((name) =>
+          /^original\.[a-z0-9]+$/i.test(name)
+        )
+        if (!original)
+          throw new Error('The original audio is missing. Import the source file again.')
+        void runSeparationJob(sidecar, songId, join(songDir(songId), original), song.title)
+        return { ok: true, songId, alreadyExists: false }
+      } catch (error) {
+        return { ok: false, error: (error as Error).message }
+      }
+    }
+  )
+  ipcMain.handle(IpcChannel.RestoreLocalSeparation, async (_event, songId: string) => {
+    if (separationJobs.has(songId)) throw new Error('Wait for separation to finish first.')
+    const loaded = await loadProject(songId)
+    if (!loaded || !LOCAL_STEM_KINDS.every((kind) => existsSync(stemPath(songId, kind))))
+      throw new Error('This song does not have a saved local six-stem version.')
+    let originalProject = loaded.project
+    try {
+      originalProject = JSON.parse(
+        await readFile(join(songDir(songId), 'local-project.json'), 'utf8')
+      ) as ProjectFile
+    } catch {
+      /* older projects may not have a saved snapshot */
+    }
+    const restored = {
+      ...originalProject,
+      separation: undefined,
+      mixer: { ...defaultMixerState(), ...originalProject.mixer },
+      updatedAt: new Date().toISOString()
+    }
+    await writeFile(projectPath(songId), JSON.stringify(restored, null, 2))
+    projectCache.set(songId, restored)
+  })
 
   ipcMain.handle(IpcChannel.PickAudio, async () => {
     const result = await dialog.showOpenDialog({
@@ -112,6 +166,8 @@ export function registerIpc(sidecar: SidecarManager): void {
   ipcMain.handle(IpcChannel.ListSongs, async () => songs.list())
 
   ipcMain.handle(IpcChannel.DeleteSong, async (_event, songId: string): Promise<void> => {
+    if (separationJobs.has(songId))
+      throw new Error('Wait for this song’s separation to finish before deleting it.')
     // Drop the index row first (FK cascade clears playlist memberships), then
     // remove the on-disk folder and any session caches keyed by this song.
     songs.remove(songId)
@@ -174,7 +230,7 @@ export function registerIpc(sidecar: SidecarManager): void {
     IpcChannel.ReadPeaks,
     async (_event, songId: string): Promise<PeaksFile | null> => {
       try {
-        return JSON.parse(await readFile(peaksPath(songId), 'utf8')) as PeaksFile
+        return JSON.parse(await readFile(await activePeaksPath(songId), 'utf8')) as PeaksFile
       } catch {
         return null
       }
@@ -184,7 +240,7 @@ export function registerIpc(sidecar: SidecarManager): void {
   ipcMain.handle(
     IpcChannel.SavePeaks,
     async (_event, songId: string, peaks: PeaksFile): Promise<void> => {
-      await writeFile(peaksPath(songId), JSON.stringify(peaks), 'utf8')
+      await writeFile(await activePeaksPath(songId), JSON.stringify(peaks), 'utf8')
     }
   )
 
@@ -457,13 +513,63 @@ async function getLyrics(songId: string): Promise<Lyrics | null> {
   return lyrics
 }
 
+const separationJobs = new Set<string>()
+
 async function runSeparationJob(
   sidecar: SidecarManager,
   songId: string,
   inputPath: string,
   title: string
 ): Promise<void> {
+  if (separationJobs.has(songId)) return
+  separationJobs.add(songId)
   try {
+    const config = await readSeparationSettings()
+    if (config.provider === 'modal') {
+      const { manifest, directory, stems } = await runModalSeparation(
+        inputPath,
+        songDir(songId),
+        config.stems,
+        (stage, value, message) => broadcastProgress(songId, stage, value, message)
+      )
+      const now = new Date().toISOString()
+      const song = songs.get(songId)
+      if (!song) throw new Error('Song was removed during processing.')
+      const previous = await loadProject(songId)
+      if (previous && !previous.project.separation) {
+        await writeFile(
+          join(songDir(songId), 'local-project.json'),
+          JSON.stringify(previous.project, null, 2)
+        )
+      }
+      const project: ProjectFile = {
+        ...(previous?.project ??
+          createProjectFile({
+            songId,
+            title,
+            artist: song.artist,
+            source: song.source,
+            features: manifest.features,
+            updatedAt: now
+          })),
+        mixer: defaultMixerState(),
+        separation: {
+          provider: 'modal',
+          model: manifest.model,
+          directory: `${directory}/stems`,
+          stems,
+          mixGain: manifest.mixGain
+        },
+        updatedAt: now
+      }
+      await writeFile(projectPath(songId) + '.tmp', JSON.stringify(project, null, 2))
+      await rename(projectPath(songId) + '.tmp', projectPath(songId))
+      projectCache.set(songId, project)
+      songs.markSeparated(songId, project.features, manifest.durationSec, now)
+      clearProgress(songId)
+      broadcast({ type: 'done', songId })
+      return
+    }
     await sidecar.start()
 
     const done = await sidecar.runSeparation(
@@ -503,6 +609,8 @@ async function runSeparationJob(
   } catch (err) {
     clearProgress(songId)
     broadcast({ type: 'error', songId, message: (err as Error).message })
+  } finally {
+    separationJobs.delete(songId)
   }
 }
 
@@ -514,13 +622,36 @@ async function runSeparationJob(
  */
 const projectCache = new Map<string, ProjectFile>()
 
+function activeStemDirectory(project: ProjectFile): string {
+  const directory = project.separation?.directory
+  return directory && /^separations\/[a-f0-9]{64}\/stems$/.test(directory) ? directory : 'stems'
+}
+
+async function activePeaksPath(songId: string): Promise<string> {
+  const project = projectCache.get(songId) ?? (await loadProject(songId))?.project
+  const directory = project && activeStemDirectory(project)
+  return directory && directory !== 'stems'
+    ? join(songDir(songId), directory, '..', 'peaks.json')
+    : peaksPath(songId)
+}
+
 async function loadProject(songId: string): Promise<LoadedProject | null> {
   try {
     const raw = await readFile(projectPath(songId), 'utf8')
     const project = JSON.parse(raw) as ProjectFile
+    project.mixer = { ...defaultMixerState(), ...project.mixer }
     projectCache.set(songId, project)
-    const stems = STEM_KINDS.filter((kind) => existsSync(stemPath(songId, kind)))
-    return { project, stems }
+    const stemsDirectory = activeStemDirectory(project)
+    const expected =
+      project.separation && stemsDirectory !== 'stems'
+        ? project.separation.stems.filter(isStemKind)
+        : LOCAL_STEM_KINDS
+    const stems = STEM_KINDS.filter(
+      (kind) =>
+        expected.includes(kind) && existsSync(join(songDir(songId), stemsDirectory, `${kind}.flac`))
+    )
+    const hasLocalSeparation = LOCAL_STEM_KINDS.every((kind) => existsSync(stemPath(songId, kind)))
+    return { project, stems, stemsDirectory, hasLocalSeparation }
   } catch {
     return null
   }

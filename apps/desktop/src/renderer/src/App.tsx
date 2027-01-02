@@ -9,6 +9,7 @@ import { ConcertLightsController, ConcertLightsPanel } from './components/Concer
 import { useRoutingStore } from './store/routingStore'
 import { useConcertLightsStore } from './store/concertLightsStore'
 import { useStudioStore } from './store/studioStore'
+import { SeparationPanel } from './components/SeparationPanel'
 
 interface PlaybackQueue {
   songIds: string[]
@@ -43,6 +44,16 @@ function App(): React.JSX.Element {
     void useRoutingStore.getState().init()
     useConcertLightsStore.getState().init()
   }, [])
+
+  useEffect(
+    () =>
+      window.timbrel.onSeparationEvent((event) => {
+        if (event.type === 'done' && event.songId === useStudioStore.getState().songId) {
+          void useStudioStore.getState().load(event.songId)
+        }
+      }),
+    []
+  )
 
   // App-wide keyboard gestures. Command/Ctrl+K always returns to and focuses
   // the omnibox; transport gestures are active whenever a Studio is open.
@@ -177,6 +188,7 @@ function App(): React.JSX.Element {
     <SetupGate>
       {content}
       <OutputPanel />
+      <SeparationPanel />
       <ConcertLightsPanel />
       <ConcertLightsController />
     </SetupGate>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import type { WizBulb, WizLightFrame } from '@shared/ipc'
-import { STEM_KINDS, STEM_LABELS } from '@timbrel/core'
+import { LOCAL_STEM_KINDS, STEM_LABELS } from '@timbrel/core'
 import { concertLightFrame } from '../audio/concertLights'
 import { bulbIdentity, useConcertLightsStore } from '../store/concertLightsStore'
 import { useStudioStore } from '../store/studioStore'
@@ -89,6 +89,7 @@ export function ConcertLightsButton(): React.JSX.Element {
 }
 
 export function ConcertLightsPanel(): React.JSX.Element | null {
+  const loadedStems = useStudioStore((state) => state.stemKinds)
   const open = useConcertLightsStore((state) => state.open)
   const bulbs = useConcertLightsStore((state) => state.bulbs)
   const selectedBulbIds = useConcertLightsStore((state) => state.selectedBulbIds)
@@ -155,7 +156,7 @@ export function ConcertLightsPanel(): React.JSX.Element | null {
               Choose which parts of the mix drive brightness, colour, and beat pulses.
             </div>
             <div className="mt-2 flex flex-wrap gap-2">
-              {STEM_KINDS.map((kind) => {
+              {(loadedStems.length ? loadedStems : LOCAL_STEM_KINDS).map((kind) => {
                 const selected = lightStemKinds.includes(kind)
                 return (
                   <button
